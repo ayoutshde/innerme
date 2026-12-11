@@ -1,0 +1,56 @@
+// InnerMe — өгөгдлийн сангийн ERD (explore/models.py + Django auth.User)
+// dbdiagram.io дээр шууд буулгана. Хүснэгтийн нэр нь Django-гийн бодит нэр.
+
+Project InnerMe {
+  database_type: 'PostgreSQL'
+  Note: 'Локалд SQLite, production-д PostgreSQL. auth_user.id нь integer, explore-ийн pk нь bigint (BigAutoField).'
+}
+
+Table auth_user as User {
+  id integer [pk, increment]
+  password varchar(128) [not null, note: 'Hash; demo хэрэглэгчийнх "!"-ээр эхэлсэн тул ашиглах боломжгүй']
+  last_login timestamptz [null]
+  is_superuser boolean [not null]
+  username varchar(150) [not null, unique, note: 'Имэйл (жижиг үсгээр) эсвэл +976XXXXXXXX утас']
+  first_name varchar(150) [not null]
+  last_name varchar(150) [not null]
+  email varchar(254) [not null, note: 'Утсаар бүртгүүлсэн бол хоосон']
+  is_staff boolean [not null]
+  is_active boolean [not null]
+  date_joined timestamptz [not null]
+}
+
+Table explore_entry as Entry {
+  id bigint [pk, increment]
+  user_id integer [null, ref: > User.id, note: 'on_delete CASCADE; related_name="entries"']
+  mood smallint [not null, note: 'PositiveSmallIntegerField, 1–5 (data.MOODS)']
+  day date [not null]
+  note varchar(800) [not null, default: '']
+  tags json [not null, default: '[]', note: 'data.TAGS-ийн утгуудын жагсаалт']
+  created timestamptz [not null, note: 'auto_now_add']
+
+  Indexes {
+    user_id
+  }
+  Note: 'Мэдрэмжийн тэмдэглэл. Эрэмбэ: -day, -id'
+}
+
+Table explore_quizresult as QuizResult {
+  id bigint [pk, increment]
+  user_id integer [not null, ref: > User.id, note: 'on_delete CASCADE; related_name="results"']
+  code varchar(4) [not null, note: 'Жишээ: INFP']
+  created timestamptz [not null, note: 'auto_now_add']
+
+  Indexes {
+    user_id
+  }
+  Note: 'Нэвтэрсэн хэрэглэгчийн дуусгасан тест бүр. Эрэмбэ: -created'
+}
+
+Table explore_reflection as Reflection {
+  id bigint [pk, increment]
+  entry_id bigint [not null, unique, ref: - Entry.id, note: 'OneToOne, on_delete CASCADE; related_name="reflection"']
+  text text [not null, note: 'Claude-ийн өгсөн дүгнэлт ба санал']
+  created timestamptz [not null, note: 'auto_now_add']
+  updated timestamptz [not null, note: 'auto_now']
+}

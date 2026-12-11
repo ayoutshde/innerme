@@ -153,6 +153,14 @@ class InnerMeFlows(TestCase):
         self.assertEqual(QuizResult.objects.filter(user=demo).count(),3)
         self.assertEqual(Reflection.objects.filter(entry__user=demo).count(),3)
 
+    def test_custom_404_shows_message_and_nav(self):
+        # Тест ажиллах үед DEBUG=False тул handler404 идэвхжинэ
+        r=self.client.get("/types/NOPE/")
+        self.assertContains(r,"олдсонгүй",status_code=404)
+        self.assertContains(r,'id="primary-nav"',status_code=404)
+        self.assertContains(r,'href="/zodiac/"',status_code=404)   # цэсний холбоос хоосон биш
+        self.assertContains(r,"Миний тэмдэглэл",status_code=404)
+
     def test_admin_login_page(self):
         self.assertEqual(self.client.get("/admin/login/").status_code,200)
 

@@ -4,3 +4,5 @@ urlpatterns = [
     path("admin/", admin.site.urls),   # удирдлагын самбар
     path("", include("explore.urls")),
 ]
+# DEBUG=False үед олдоогүй хуудсанд өөрийн 404 хуудсыг харуулна
+handler404 = "explore.views.not_found"

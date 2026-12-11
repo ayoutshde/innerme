@@ -214,3 +214,7 @@ def delete(request,pk):
 @require_safe
 def about(request):
     return page(request,"about","about")
+
+def not_found(request, exception):
+    # Өөрийн 404 хуудас: base.html-ийн цэс хоосон гарахгүйн тулд NAV-ийг дамжуулна
+    return render(request, "explore/404.html", {"active": "", "nav": NAV}, status=404)

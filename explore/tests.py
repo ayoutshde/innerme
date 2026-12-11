@@ -3,7 +3,7 @@ from django.contrib.auth import get_user_model
 from django.test import Client, TestCase
 from django.utils.timezone import localdate
 from .data import QUESTIONS, TYPES
-from .models import Entry
+from .models import Entry, QuizResult
 
 class InnerMeFlows(TestCase):
     def test_public_pages_and_type_search(self):
@@ -122,6 +122,25 @@ class InnerMeFlows(TestCase):
             self.assertEqual(r.status_code,200)
             self.assertContains(r,"Элементийн зохицол")
         self.assertIsNone(self.client.get("/zodiac/",{"sign":99}).context["sign"])
+
+    def finish_quiz(self, client):
+        # 20 асуултад бүгдэд нь хариулж, сүүлийн POST-ын хариуг буцаана
+        for step,(_,direction,_) in enumerate(QUESTIONS,1):
+            r=client.post("/test/",{"step":step,"action":"next","answer":7 if direction==1 else 1})
+        return r
+
+    def test_quiz_result_saved_once_for_logged_in_user(self):
+        self.signup(self.client)
+        self.assertRedirects(self.finish_quiz(self.client),"/test/result/")
+        self.client.get("/test/result/")   # refresh хийхэд давхар үүсэхгүй
+        self.client.get("/test/result/")
+        result=QuizResult.objects.get()
+        self.assertEqual(result.code,"ENTJ")
+        self.assertEqual(result.user.username,"+97699112233")
+
+    def test_quiz_result_not_saved_for_anonymous(self):
+        self.assertRedirects(self.finish_quiz(self.client),"/test/result/")
+        self.assertFalse(QuizResult.objects.exists())
 
     def test_result_has_detailed_sections_for_every_type(self):
         for code in TYPES:

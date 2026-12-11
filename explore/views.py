@@ -11,7 +11,7 @@ from django.views.decorators.http import require_http_methods, require_POST, req
 from collections import Counter
 from .data import ELEMENTS, INFP_SECTIONS, QUALITIES, SIGN_DETAILS, build_sections, sign_harmony, MOODS, MOOD_ART, OPTIONS, QUESTIONS, SIGNS, TAGS, TYPES, score
 from .forms import EntryForm, LoginForm, SignupForm
-from .models import Entry
+from .models import Entry, QuizResult
 
 NAV = (("home","Нүүр"),("quiz","Тест"),("types","Зан төлөв"),
        ("zodiac","Зурхай"),("mood","Мэдрэмж"),("journal","Миний тэмдэглэл"))
@@ -44,6 +44,11 @@ def quiz(request):
             answers[str(step)] = int(value)
             request.session["answers"] = answers
             if step == len(QUESTIONS):
+                # Үр дүнг зөвхөн энд (сүүлийн хариултын POST) хадгална — result хуудсыг refresh хийхэд давхардахгүй
+                keys = [str(i) for i in range(1, len(QUESTIONS)+1)]
+                if request.user.is_authenticated and all(k in answers for k in keys):
+                    code, _ = score([answers[k] for k in keys])
+                    QuizResult.objects.create(user=request.user, code=code)
                 return redirect("explore:result")
             request.session["step"] = step+1
             return redirect("explore:quiz")

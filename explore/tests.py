@@ -4,9 +4,10 @@ from django.contrib.auth import get_user_model
 from django.core.management import call_command
 from django.test import Client, TestCase
 from django.utils.timezone import localdate
-from .ai import AIUnavailable
+from . import ai
+from .ai import AIRateLimited, AIUnavailable
 from .data import QUESTIONS, TAGS, TYPES
-from .models import Entry, QuizResult, Reflection
+from .models import AIUsage, Entry, QuizResult, Reflection
 
 class InnerMeFlows(TestCase):
     def test_public_pages_and_type_search(self):
@@ -163,7 +164,7 @@ class InnerMeFlows(TestCase):
         self.assertContains(r,'href="/zodiac/"',status_code=404)   # цэсний холбоос хоосон биш
         self.assertContains(r,"Миний тэмдэглэл",status_code=404)
 
-    # AI тестүүд: бодит Claude API дуудахгүй, explore.views.reflect-ийг mock хийнэ
+    # AI тестүүд: бодит Gemini API дуудахгүй, explore.views.reflect эсвэл genai.Client-ийг mock хийнэ
     def make_entry(self):
         self.signup(self.client)
         self.client.post("/mood/",{"mood":3,"day":localdate().isoformat(),"note":"Ядарсан өдөр","tags":["Ажил"]})
@@ -200,6 +201,85 @@ class InnerMeFlows(TestCase):
         url=f"/journal/{entry.pk}/reflect/"
         self.assertRedirects(self.client.post(url),f"/login/?next={url}",fetch_redirect_response=False)
         fake.assert_not_called()
+
+    @mock.patch("explore.views.reflect",side_effect=AIRateLimited("429"))
+    def test_reflect_rate_limited_shows_specific_message(self,fake):
+        entry=self.make_entry()
+        r=self.client.post(f"/journal/{entry.pk}/reflect/",follow=True)
+        self.assertContains(r,"Түр хугацаанд хэт олон хүсэлт гарлаа")
+        self.assertFalse(Reflection.objects.exists())
+
+    @mock.patch("explore.views.reflect",return_value="x")
+    def test_reflect_daily_limit_per_user(self,fake):
+        entry=self.make_entry()
+        for _ in range(10):
+            self.client.post(f"/journal/{entry.pk}/reflect/")
+        self.assertEqual(fake.call_count,10)
+        r=self.client.post(f"/journal/{entry.pk}/reflect/",follow=True)
+        self.assertContains(r,"Өнөөдрийн AI саналын хязгаар (10) дууслаа")
+        self.assertEqual(fake.call_count,10)   # 11 дэх удаад API дуудагдахгүй
+        self.assertEqual(AIUsage.objects.get().count,10)
+        # Өчигдрийн тоолол өнөөдрийн хязгаарт нөлөөлөхгүй
+        AIUsage.objects.update(day=localdate()-timedelta(days=1))
+        self.client.post(f"/journal/{entry.pk}/reflect/")
+        self.assertEqual(fake.call_count,11)
+
+    def fake_interaction(self,text="Сайн байна.",status="completed"):
+        return mock.Mock(output_text=text,status=status)
+
+    @mock.patch.dict("os.environ",{"GEMINI_API_KEY":"test-key"})
+    @mock.patch("explore.ai.genai.Client")
+    def test_ai_reflect_sends_prompt_and_limits_tokens(self,client_cls):
+        entry=self.make_entry()
+        create=client_cls.return_value.interactions.create
+        create.return_value=self.fake_interaction("  Чи хичээжээ.  ")
+        self.assertEqual(ai.reflect(entry),"Чи хичээжээ.")
+        self.assertEqual(client_cls.call_args.kwargs["api_key"],"test-key")
+        kwargs=create.call_args.kwargs
+        self.assertEqual(kwargs["model"],ai.MODEL)
+        self.assertEqual(kwargs["system_instruction"],ai.SYSTEM_PROMPT)
+        self.assertEqual(kwargs["generation_config"]["max_output_tokens"],300)
+        self.assertIn("Ядарсан өдөр",kwargs["input"])
+        self.assertNotIn(entry.user.username,kwargs["input"])   # хэрэглэгчийн нэр/имэйл илгээгдэхгүй
+
+    @mock.patch.dict("os.environ",{},clear=True)
+    @mock.patch("explore.ai.genai.Client")
+    def test_ai_reflect_without_key_does_not_call_api(self,client_cls):
+        entry=self.make_entry()
+        with self.assertRaises(AIUnavailable):
+            ai.reflect(entry)
+        client_cls.assert_not_called()
+
+    @mock.patch.dict("os.environ",{"GEMINI_API_KEY":"secret-test-key"})
+    @mock.patch("explore.ai.genai.Client")
+    def test_ai_reflect_429_raises_rate_limited_and_logs_safely(self,client_cls):
+        entry=self.make_entry()
+        error=Exception("quota")
+        error.status_code=429
+        error.message="Resource has been exhausted"
+        client_cls.return_value.interactions.create.side_effect=error
+        with self.assertLogs("explore.ai","WARNING") as logs, self.assertRaises(AIRateLimited):
+            ai.reflect(entry)
+        log="\n".join(logs.output)
+        self.assertIn("429",log)
+        self.assertIn("Resource has been exhausted",log)
+        self.assertNotIn("secret-test-key",log)
+        self.assertNotIn("Ядарсан өдөр",log)
+
+    @mock.patch.dict("os.environ",{"GEMINI_API_KEY":"test-key"})
+    @mock.patch("explore.ai.genai.Client")
+    def test_ai_reflect_other_errors_and_empty_reply_are_unavailable(self,client_cls):
+        entry=self.make_entry()
+        create=client_cls.return_value.interactions.create
+        create.side_effect=TimeoutError("timed out")
+        with self.assertLogs("explore.ai","WARNING"), self.assertRaises(AIUnavailable) as caught:
+            ai.reflect(entry)
+        self.assertNotIsInstance(caught.exception,AIRateLimited)
+        create.side_effect=None
+        for reply in (self.fake_interaction(""),self.fake_interaction("тасарсан",status="incomplete")):
+            create.return_value=reply
+            with self.assertLogs("explore.ai","WARNING"), self.assertRaises(AIUnavailable):
+                ai.reflect(entry)
 
     def test_admin_login_page(self):
         self.assertEqual(self.client.get("/admin/login/").status_code,200)

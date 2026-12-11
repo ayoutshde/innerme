@@ -53,7 +53,7 @@ InnerMe бол хэрэглэгч өөрийгөө танихад туслах �
 | 5 | ERD (DBML, Mermaid), sitemap | `2f131a7` |
 | 6 | Тайлан ба README | `a7ac30f` ба энэ хувилбар |
 
-Автомат тестийн тоо 12-оос 21 болж өссөн.
+Автомат тестийн тоо 12-оос 27 болж өссөн.
 
 ---
 
@@ -129,7 +129,7 @@ Figma дизайнтай харьцуулсан хүснэгт. «Одоогий
 | Responsive | 360px-ээс том дэлгэц дээр зөв харагдана | `@media` 950/720/360px (`style.css:101-103`) |
 | Хүртээмж | Гараар болон дэлгэц уншигчаар ашиглах боломжтой | «Агуулга руу алгасах» холбоос, `aria-current`, `aria-expanded`, Esc товчоор цэс хаах (`ui.js:10-15`), `prefers-reduced-motion` |
 | Хэл ба цаг | Монгол хэл, Улаанбаатарын цаг | `LANGUAGE_CODE = "mn"`, `TIME_ZONE = "Asia/Ulaanbaatar"` |
-| Засвар үйлчилгээ | Гол урсгалууд автомат тесттэй | `explore/tests.py`: 21 тест |
+| Засвар үйлчилгээ | Гол урсгалууд автомат тесттэй | `explore/tests.py`: 27 тест |
 
 ### 5.3 Сайтын бүтэц (Sitemap)
 
@@ -176,7 +176,7 @@ innerme/
 │   ├── admin.py             # 3 загварын admin бүртгэл
 │   ├── ai.py                # Claude API-тай ажиллах модуль
 │   ├── data.py              # Тест, 16 төрөл, зурхай, мэдрэмжийн тогтмол өгөгдөл
-│   ├── tests.py             # 21 тест
+│   ├── tests.py             # 27 тест
 │   ├── fixtures/demo.json   # Demo өгөгдөл (loaddata demo)
 │   ├── migrations/          # 0001_initial, 0002_entry_user, 0003_quizresult_reflection
 │   ├── templates/explore/   # base.html + 14 хуудас/хэсэг
@@ -582,11 +582,13 @@ menu.addEventListener("click", () => setMenu(menu.getAttribute("aria-expanded") 
 
 ### 7.6 AI модуль
 
-**Сонгосон шалтгаан.** Хэрэглэгч тэмдэглэлээ бичсэний дараа түүнийг сонсож, ойлгосныг илэрхийлэх богино хариу өгөх нь InnerMe-ийн «өөрийгөө сонсох» зорилготой нийцдэг. Anthropic-ийн Claude API-ийн `claude-haiku-5-5` загварыг дараах шалтгаанаар сонгосон:
+**Сонгосон шалтгаан.** Хэрэглэгч тэмдэглэлээ бичсэний дараа түүнийг сонсож, ойлгосныг илэрхийлэх богино хариу өгөх нь InnerMe-ийн «өөрийгөө сонсох» зорилготой нийцдэг. Google-ийн Gemini API-ийн `gemini-3.5-flash-lite` загварыг дараах шалтгаанаар сонгосон:
 
-- Даалгавар нь 2–3 өгүүлбэрийн богино хариу тул хамгийн хурдан, хямд Haiku загвар хангалттай. Үнэ нь 1 сая input токен $0.10, output токен $0.50.
-- System prompt-оор өнгө аяс ба хязгаарыг (онош тавихгүй, эмнэлгийн зөвлөгөө өгөхгүй) тодорхой зааж өгөх боломжтой.
-- Албан ёсны Python SDK (`anthropic`) нь timeout, retry, алдааны төрлүүдийг бэлэн өгдөг.
+- Даалгавар нь 2–3 өгүүлбэрийн богино хариу тул хамгийн хурдан Flash-Lite загвар хангалттай. Энэ загвар Gemini API-ийн үнэгүй түвшинд (Free Tier) input ба output нь «Free of charge» байдаг тул оюутны демод зардалгүй.
+- System instruction-оор өнгө аяс ба хязгаарыг (онош тавихгүй, эмнэлгийн зөвлөгөө өгөхгүй) тодорхой зааж өгөх боломжтой.
+- Албан ёсны Python SDK (`google-genai`) нь timeout, retry, HTTP статус кодтой алдааг бэлэн өгдөг.
+
+**Нууцлалын анхааруулга.** Gemini API-ийн нөхцлийн дагуу үнэгүй түвшинд (Unpaid Services) илгээсэн өгөгдөл ба хариуг Google өөрийн бүтээгдэхүүнийг сайжруулахад ашиглаж, хүн уншиж шалгаж болзошгүй тул энэ тохиргоо нь хувийн тэмдэглэлд тохиромжгүй бөгөөд зөвхөн демо зориулалттай.
 
 **Ажиллах урсгал.**
 
@@ -595,21 +597,22 @@ sequenceDiagram
     actor U as Хэрэглэгч
     participant V as views.reflect_view
     participant A as ai.reflect
-    participant C as Claude API
+    participant G as Gemini API
     participant DB as Reflection
     U->>V: POST /journal/<pk>/reflect/ (csrf)
     V->>V: own_entries → өөрийнх биш бол 404
     V->>V: note ба tags хоосон бол алдааны мессеж
+    V->>V: AIUsage: өнөөдөр 10 удаа хүссэн бол хязгаарын мессеж
     V->>A: reflect(entry)
-    A->>A: ANTHROPIC_API_KEY байхгүй бол AIUnavailable
-    A->>C: messages.create (timeout 15с, max_retries 1)
-    C-->>A: хариу
-    A-->>V: текст (эсвэл AIUnavailable)
+    A->>A: GEMINI_API_KEY байхгүй бол AIUnavailable
+    A->>G: interactions.create (timeout 15с, 2 оролдлого)
+    G-->>A: хариу
+    A-->>V: текст (эсвэл AIRateLimited / AIUnavailable)
     V->>DB: update_or_create(entry, text)
     V-->>U: redirect /journal/ (AI санал харагдана)
 ```
 
-`explore/views.py:216-230`:
+`explore/views.py:218-241`:
 
 ```python
 @login_required
@@ -620,16 +623,27 @@ def reflect_view(request,pk):
     if not entry.note and not entry.tags:
         messages.error(request,"AI санал авахын тулд тэмдэглэлдээ бичвэр эсвэл шошго нэмээрэй.")
         return redirect("explore:journal")
+    # Өдрийн хязгаар: API руу илгээсэн оролдлого бүрийг (амжилтгүй нь ч) тоолно
+    usage,_=AIUsage.objects.get_or_create(user=request.user,day=localdate())
+    if usage.count>=AI_DAILY_LIMIT:
+        messages.error(request,f"Өнөөдрийн AI саналын хязгаар ({AI_DAILY_LIMIT}) дууслаа. Маргааш дахин оролдоно уу.")
+        return redirect("explore:journal")
+    AIUsage.objects.filter(pk=usage.pk).update(count=F("count")+1)
     try:
         text=reflect(entry)
-    except (AIUnavailable, anthropic.APIError):
+    except AIRateLimited:
+        messages.error(request,"Түр хугацаанд хэт олон хүсэлт гарлаа, дараа дахин оролдоно уу.")
+        return redirect("explore:journal")
+    except AIUnavailable:
         messages.error(request,"AI одоогоор хариулсангүй, дараа дахин оролдоно уу.")
         return redirect("explore:journal")
     Reflection.objects.update_or_create(entry=entry,defaults={"text":text})
     return redirect("explore:journal")
 ```
 
-**Prompt.** System prompt (`explore/ai.py:8-12`):
+**Өдрийн хязгаар.** Хэрэглэгч бүр өдөрт хамгийн ихдээ 10 удаа AI санал хүснэ (`AI_DAILY_LIMIT = 10`). Тоолуурыг `AIUsage` загварт (хэрэглэгч, өдөр, тоо; `user`+`day` давтагдашгүй) хадгалдаг (`explore/models.py`, migration `0004_aiusage`). API руу илгээсэн оролдлого бүр, амжилтгүй нь ч тоологдоно. Ингэснээр нэг хэрэглэгч үнэгүй түвшний quota-г дангаараа дуусгахаас сэргийлнэ.
+
+**Prompt.** System instruction (`explore/ai.py:15-19`):
 
 ```python
 SYSTEM_PROMPT = (
@@ -639,7 +653,7 @@ SYSTEM_PROMPT = (
 )
 ```
 
-Хэрэглэгчийн мессежид зөвхөн тухайн тэмдэглэлийн 4 талбарыг оруулдаг. Хэрэглэгчийн нэр, имэйл, утасны дугаар API руу илгээгддэггүй (`ai.py:26-32`):
+Хэрэглэгчийн мессежид зөвхөн тухайн тэмдэглэлийн 4 талбарыг оруулдаг. Хэрэглэгчийн нэр, имэйл, утасны дугаар API руу илгээгддэггүй (`ai.py:38-44`):
 
 ```python
     tags = ", ".join(entry.tags) if entry.tags else "байхгүй"
@@ -651,40 +665,47 @@ SYSTEM_PROMPT = (
     )
 ```
 
-API дуудлага (`ai.py:34-42`):
+API дуудлага (`ai.py:47-59`):
 
 ```python
-    client = anthropic.Anthropic(timeout=15, max_retries=1)
-    response = client.messages.create(
-        model=MODEL,
-        max_tokens=300,
-        # 300 токены хязгаарыг бодох үйлдэл (thinking) идэхгүйн тулд унтраана
-        thinking={"type": "disabled"},
-        system=SYSTEM_PROMPT,
-        messages=[{"role": "user", "content": user_message}],
+    client = genai.Client(
+        api_key=api_key,
+        http_options=types.HttpOptions(retry_options=types.HttpRetryOptions(attempts=2)),
     )
+    try:
+        interaction = client.interactions.create(
+            model=MODEL,
+            system_instruction=SYSTEM_PROMPT,
+            input=user_message,
+            # minimal: бодох үйлдлийг хамгийн бага болгож, 300 токены хязгаарыг хариунд үлдээнэ
+            generation_config={"max_output_tokens": MAX_OUTPUT_TOKENS, "thinking_level": "minimal"},
+            timeout=TIMEOUT_SECONDS,
+        )
 ```
 
-**Алдаа боловсруулалт.** Бүх алдаа хэрэглэгчид нэг ижил ойлгомжтой мессеж болж хүрнэ, апп унахгүй, DB-д юу ч хадгалагдахгүй.
+Түлхүүрийг зөвхөн `GEMINI_API_KEY` орчны хувьсагчаас уншина. SDK анхнаасаа 4 удаа дахин оролддог тул вэб хүсэлтийг удаан хүлээлгэхгүйн тулд оролдлогыг 2 болгож хязгаарласан. `gemini-3.5-flash-lite` загварын бодох үйлдлийг (thinking) бүрэн унтраах боломжгүй тул хамгийн бага түвшин болох `minimal`-ийг сонгосон.
 
-| Нөхцөл | Хаана баригдана | Үр дүн |
+**Алдаа боловсруулалт.** Апп унахгүй, DB-д юу ч хадгалагдахгүй. Алдааны төрөл, HTTP статус код ба API-ийн мессежийг `explore.ai` logger-т `WARNING` түвшинд бичдэг (Vercel-ийн log дээр харагдана). API түлхүүр болон тэмдэглэлийн текстийг log-д бичдэггүй.
+
+| Нөхцөл | Хаана баригдана | Хэрэглэгчид харагдах |
 |---|---|---|
-| `ANTHROPIC_API_KEY` тохируулагдаагүй | `ai.py:23-24` → `AIUnavailable` | API дуудахгүй, алдааны мессеж |
-| Сүлжээний алдаа, 15 секундээс хэтэрсэн, 4xx/5xx | `anthropic.APIError` (SDK нэг удаа дахин оролдсоны дараа) | Алдааны мессеж |
-| Загвар хариулахаас татгалзсан (`stop_reason == "refusal"`) | `ai.py:45-46` → `AIUnavailable` | Алдааны мессеж |
-| Хоосон хариу | `ai.py:47-49` → `AIUnavailable` | Алдааны мессеж |
-| Тэмдэглэл ба шошго хоосон | `views.py:221-223` | API дуудахгүй, тусгай мессеж |
-| Өөр хэрэглэгчийн тэмдэглэл | `views.py:220` | 404 |
+| `GEMINI_API_KEY` тохируулагдаагүй | `ai.py:34-36` → `AIUnavailable` | API дуудахгүй, «AI одоогоор хариулсангүй…» |
+| Quota эсвэл хурдны хязгаар (HTTP 429) | `ai.py:60-66` → `AIRateLimited` | «Түр хугацаанд хэт олон хүсэлт гарлаа, дараа дахин оролдоно уу» |
+| Сүлжээний алдаа, 15 секундээс хэтэрсэн, бусад 4xx/5xx | `ai.py:60-67` → `AIUnavailable` | «AI одоогоор хариулсангүй…» |
+| Хоосон эсвэл дуусаагүй хариу (`status != "completed"`) | `ai.py:70-74` → `AIUnavailable` | «AI одоогоор хариулсангүй…» |
+| Өнөөдөр 10 удаа хүссэн | `views.py:227-230` | API дуудахгүй, өдрийн хязгаарын мессеж |
+| Тэмдэглэл ба шошго хоосон | `views.py:223-225` | API дуудахгүй, тусгай мессеж |
+| Өөр хэрэглэгчийн тэмдэглэл | `views.py:222` | 404 |
 
-**Тест.** Бодит API дуудахгүйн тулд `explore.views.reflect`-ийг `unittest.mock.patch`-аар орлуулсан. Амжилттай тохиолдол, алдаа, өөр хэрэглэгчийн тэмдэглэл, нэвтрээгүй хэрэглэгч гэсэн 4 тохиолдлыг шалгасан (`explore/tests.py:166-202`).
+**Тест.** Бодит API дуудахгүйн тулд view-ийн тестүүд `explore.views.reflect`-ийг, `ai.reflect()`-ийн тестүүд `explore.ai.genai.Client`-ийг `unittest.mock.patch`-аар орлуулсан. Амжилттай тохиолдол, алдаа, 429, өдрийн хязгаар, өөр хэрэглэгчийн тэмдэглэл, нэвтрээгүй хэрэглэгч, prompt ба `max_output_tokens`, түлхүүргүй үед API дуудагдахгүй байх, log-д түлхүүр ба тэмдэглэл бичигдэхгүй байх, хоосон хариу гэсэн тохиолдлуудыг 10 тестээр шалгасан (`explore/tests.py:167-282`).
 
 **Хязгаарлалт.**
 
 - **Хүлээлт:** Хүсэлт синхрон ажилладаг тул хэрэглэгч хариуг хүлээнэ. Хамгийн муу тохиолдолд 15 секундийн timeout × 2 оролдлого ≈ 30 секунд үргэлжилнэ. Vercel-ийн функцийн хугацааны хязгаараас хэтэрч болзошгүй.
-- **Хариуны хэмжээ:** `max_tokens=300` тул урт хариу тасарч болно. Prompt нь 2–3 өгүүлбэр хүсдэг тул энэ хэмжээ хангалттай гэж тооцсон.
+- **Хариуны хэмжээ:** `max_output_tokens=300` тул урт хариу тасарч болно. Prompt нь 2–3 өгүүлбэр хүсдэг тул энэ хэмжээ хангалттай гэж тооцсон.
 - **Түүх хадгалахгүй:** Тэмдэглэл бүр нэг л AI сэтгэгдэлтэй (`OneToOneField`). Дахин хүсэхэд өмнөх хариуг дарж бичнэ.
-- **Хязгааргүй хүсэлт:** Хэрэглэгч бүрийн хүсэлтийн тоог хязгаарлаагүй тул товчийг олон дарвал API-ийн зардал нэмэгдэнэ.
-- **Нууцлал:** Тэмдэглэлийн текст гуравдагч этгээдийн (Anthropic) API руу илгээгдэнэ. Хэрэглэгчид энэ тухай интерфейс дээр тусгайлан мэдэгддэггүй.
+- **Үнэгүй түвшний quota:** Gemini API-ийн хязгаар нь API түлхүүр биш, Google Cloud төсөл бүрт тооцогддог. Өдрийн хязгаар нь Номхон далайн цагаар шөнө дунд шинэчлэгддэг. Апп-ын өдрийн 10 удаагийн хязгаар хэрэглэгч бүрт тооцогддог ч олон хэрэглэгч нийлээд төслийн quota-г дуусгаж болно.
+- **Нууцлал:** Тэмдэглэлийн текст гуравдагч этгээдийн (Google) API руу илгээгдэнэ. Үнэгүй түвшинд энэ өгөгдөл бүтээгдэхүүн сайжруулахад ашиглагдаж болзошгүй. Хэрэглэгчид энэ тухай интерфейс дээр тусгайлан мэдэгддэггүй.
 - **Мэргэжлийн туслалцаа биш:** AI-ийн хариу эмнэлгийн эсвэл сэтгэл зүйн зөвлөгөө биш. Prompt-оор хязгаарласан ч загварын хариуг 100% хянах боломжгүй.
 - **Тест:** Автомат тестүүд API-г mock хийдэг. Бодит хариуны чанар ба монгол хэлний байдлыг API түлхүүртэй орчинд гараар шалгах шаардлагатай.
 
@@ -697,7 +718,7 @@ API дуудлага (`ai.py:34-42`):
 
 ### 8.1 Автомат тест
 
-Бүх тест `explore/tests.py`-ийн `InnerMeFlows(TestCase)` класс дотор бий. Тест бүр түр зуурын хоосон DB дээр ажилладаг. AI-тай холбоотой тестүүд бодит Claude API-г дууддаггүй, `explore.views.reflect`-ийг `mock.patch`-аар орлуулдаг.
+Бүх тест `explore/tests.py`-ийн `InnerMeFlows(TestCase)` класс дотор бий. Тест бүр түр зуурын хоосон DB дээр ажилладаг. AI-тай холбоотой тестүүд бодит Gemini API-г дууддаггүй, `explore.views.reflect` эсвэл `explore.ai.genai.Client`-ийг `mock.patch`-аар орлуулдаг.
 
 | № | Тест | Шалгах зүйл |
 |---|---|---|
@@ -722,6 +743,12 @@ API дуудлага (`ai.py:34-42`):
 | 19 | `test_reflect_requires_login` | Нэвтрээгүй бол login руу чиглүүлж, AI дуудагдахгүй |
 | 20 | `test_admin_login_page` | `/admin/login/` 200 буцаана |
 | 21 | `test_result_has_detailed_sections_for_every_type` | 16 төрөл бүрийн хуудсанд «Суралцах ба ажиллах хэв маяг» хэсэг байна |
+| 22 | `test_reflect_rate_limited_shows_specific_message` | Gemini 429 (quota) алдаа өгөхөд «Түр хугацаанд хэт олон хүсэлт гарлаа…» мессеж гарч, юу ч хадгалагдахгүй |
+| 23 | `test_reflect_daily_limit_per_user` | 10 удаа AI санал авсны дараа 11 дэх удаад хязгаарын мессеж гарч, AI дуудагдахгүй. Өчигдрийн тоолол өнөөдөрт нөлөөлөхгүй |
+| 24 | `test_ai_reflect_sends_prompt_and_limits_tokens` | `ai.reflect()` нь `GEMINI_API_KEY`, загвар, system instruction, `max_output_tokens=300`-ийг дамжуулж, хэрэглэгчийн нэрийг илгээхгүй |
+| 25 | `test_ai_reflect_without_key_does_not_call_api` | Түлхүүргүй үед `AIUnavailable` өгч, API client үүсгэхгүй |
+| 26 | `test_ai_reflect_429_raises_rate_limited_and_logs_safely` | 429 алдаа `AIRateLimited` болж, log-д статус ба мессеж бичигдэнэ. Түлхүүр ба тэмдэглэлийн текст бичигдэхгүй |
+| 27 | `test_ai_reflect_other_errors_and_empty_reply_are_unavailable` | Timeout, хоосон хариу, дуусаагүй (`incomplete`) хариу `AIUnavailable` болно |
 
 ### 8.2 Тестийн үр дүн
 
@@ -732,14 +759,14 @@ API дуудлага (`ai.py:34-42`):
 System check identified no issues (0 silenced).
 
 > .\.venv\Scripts\python.exe manage.py test
-Found 21 test(s).
+Found 27 test(s).
 ...
-Ran 21 tests in 12.306s
+Ran 27 tests in 16.647s
 
 OK
 ```
 
-21 тест бүгд амжилттай давсан. Ажиллуулах үед `staticfiles\` хавтас байхгүй гэсэн WhiteNoise-ийн анхааруулга гарсан. Энэ нь `collectstatic` хийгээгүйгээс болдог бөгөөд тестийн үр дүнд нөлөөлөөгүй.
+27 тест бүгд амжилттай давсан. Ажиллуулах үед `staticfiles\` хавтас байхгүй гэсэн WhiteNoise-ийн анхааруулга гарсан. Энэ нь `collectstatic` хийгээгүйгээс болдог бөгөөд тестийн үр дүнд нөлөөлөөгүй.
 
 Нэмэлтээр `DJANGO_DEBUG=0` горимд сервер асааж `/types/NOPE/`-ийг нээхэд 404 статус, «Хуудас олдсонгүй» гарчиг ба бүтэн цэс гарч, `style.css` 200 буцаасан.
 
@@ -782,7 +809,7 @@ OK
 - **Удирдлага ба demo өгөгдөл:** Django admin, `demo.json` fixture нэмсэн.
 - **Байршуулалт:** Vercel ба Supabase-д тохирох тохиргоог хийсэн.
 - **AI:** Claude API-г тэмдэглэл бүрт дүгнэлт ба санал өгөх хэлбэрээр нэгтгэсэн. Түлхүүргүй эсвэл алдаа гарсан үед апп эвдрэхгүй.
-- **Баримт бичиг:** ERD, sitemap, тайланг бүрдүүлж, автомат тестийн тоог 12-оос 21 болгосон.
+- **Баримт бичиг:** ERD, sitemap, тайланг бүрдүүлж, автомат тестийн тоог 12-оос 27 болгосон.
 
 **Хязгаарлалт ба цаашдын ажил.** Кодоос харагдах зүйлс:
 
@@ -805,8 +832,8 @@ OK
 5. Psycopg 3 documentation. https://www.psycopg.org/psycopg3/docs/
 6. Supabase. *Connecting to your database (connection pooler)*. https://supabase.com/docs/guides/database/connecting-to-postgres
 7. Vercel. *Python Runtime*. https://vercel.com/docs/functions/runtimes/python
-8. Anthropic. *Claude API documentation*. https://platform.claude.com/docs
-9. Anthropic. *anthropic-sdk-python*. https://github.com/anthropics/anthropic-sdk-python
+8. Google. *Gemini API documentation*. https://ai.google.dev/gemini-api/docs
+9. Google. *python-genai (google-genai SDK)*. https://github.com/googleapis/python-genai
 10. Mermaid. *Entity Relationship Diagrams / Flowcharts*. https://mermaid.js.org/
 11. DBML. *Database Markup Language*. https://dbml.dbdiagram.io/docs/
 12. 16Personalities. *Personality Types*. https://www.16personalities.com/personality-types

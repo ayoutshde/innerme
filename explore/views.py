@@ -3,17 +3,19 @@ from django.contrib import messages
 from django.contrib.auth import login as auth_login, logout as auth_logout
 from django.contrib.auth.decorators import login_required
 from django.db import IntegrityError
+from django.db.models import F
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.timezone import localdate
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
 from collections import Counter
-import anthropic
-from .ai import reflect, AIUnavailable
+from .ai import reflect, AIRateLimited, AIUnavailable
 from .data import ELEMENTS, INFP_SECTIONS, QUALITIES, SIGN_DETAILS, build_sections, sign_harmony, MOODS, MOOD_ART, OPTIONS, QUESTIONS, SIGNS, TAGS, TYPES, score
 from .forms import EntryForm, LoginForm, SignupForm
-from .models import Entry, QuizResult, Reflection
+from .models import AIUsage, Entry, QuizResult, Reflection
+
+AI_DAILY_LIMIT = 10   # хэрэглэгч бүр өдөрт хамгийн ихдээ 10 удаа AI санал хүснэ
 
 NAV = (("home","Нүүр"),("quiz","Тест"),("types","Зан төлөв"),
        ("zodiac","Зурхай"),("mood","Мэдрэмж"),("journal","Миний тэмдэглэл"))
@@ -221,9 +223,18 @@ def reflect_view(request,pk):
     if not entry.note and not entry.tags:
         messages.error(request,"AI санал авахын тулд тэмдэглэлдээ бичвэр эсвэл шошго нэмээрэй.")
         return redirect("explore:journal")
+    # Өдрийн хязгаар: API руу илгээсэн оролдлого бүрийг (амжилтгүй нь ч) тоолно
+    usage,_=AIUsage.objects.get_or_create(user=request.user,day=localdate())
+    if usage.count>=AI_DAILY_LIMIT:
+        messages.error(request,f"Өнөөдрийн AI саналын хязгаар ({AI_DAILY_LIMIT}) дууслаа. Маргааш дахин оролдоно уу.")
+        return redirect("explore:journal")
+    AIUsage.objects.filter(pk=usage.pk).update(count=F("count")+1)
     try:
         text=reflect(entry)
-    except (AIUnavailable, anthropic.APIError):
+    except AIRateLimited:
+        messages.error(request,"Түр хугацаанд хэт олон хүсэлт гарлаа, дараа дахин оролдоно уу.")
+        return redirect("explore:journal")
+    except AIUnavailable:
         messages.error(request,"AI одоогоор хариулсангүй, дараа дахин оролдоно уу.")
         return redirect("explore:journal")
     Reflection.objects.update_or_create(entry=entry,defaults={"text":text})

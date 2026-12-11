@@ -7,6 +7,7 @@ erDiagram
     USER |o--o{ ENTRY : "entries"
     USER ||--o{ QUIZRESULT : "results"
     ENTRY ||--o| REFLECTION : "reflection"
+    USER ||--o{ AIUSAGE : "ai_usage"
 
     USER {
         integer id PK
@@ -46,12 +47,20 @@ erDiagram
         timestamptz created "auto_now_add"
         timestamptz updated "auto_now"
     }
+
+    AIUSAGE {
+        bigint id PK
+        integer user_id FK "CASCADE"
+        date day "user+day UK"
+        smallint count "default 0"
+    }
 ```
 
 **Холбоосууд:**
 - **User → Entry (1:N):** `Entry.user` нь хоосон (null) байж болно, тиймээс `|o`. Хэрэглэгч устахад түүний тэмдэглэлүүд хамт устна (CASCADE).
 - **User → QuizResult (1:N):** Хэрэглэгч устахад түүний тестийн үр дүнгүүд хамт устна.
 - **Entry → Reflection (1:0..1):** Тэмдэглэл бүр хамгийн ихдээ нэг эргэцүүлэлтэй. Тэмдэглэл устахад эргэцүүлэл нь хамт устна.
+- **User → AIUsage (1:N):** Хэрэглэгч бүр өдөр бүрт нэг тоолууртай (`user`+`day` давтагдашгүй). Хэрэглэгч устахад тоолуур нь хамт устна.
 
 ## Талбаруудын тайлбар
 
@@ -100,7 +109,7 @@ Django-гийн суурь хэрэглэгчийн загвар. InnerMe-д `us
 
 ### Reflection (`explore_reflection`)
 
-Тэмдэглэлд өгсөн AI (Claude) хариу. Дахин хүсэхэд шинэ мөр нэмэхгүй, одоо байгааг нь шинэчилнэ.
+Тэмдэглэлд өгсөн AI (Gemini) хариу. Эрэмбэ нь `-created`. Дахин хүсэхэд шинэ мөр нэмэхгүй, одоо байгааг нь шинэчилнэ.
 
 | Талбар | Төрөл | Тайлбар |
 |---|---|---|
@@ -109,3 +118,14 @@ Django-гийн суурь хэрэглэгчийн загвар. InnerMe-д `us
 | `text` | text | AI-ийн 2–3 өгүүлбэр дүгнэлт ба нэг жижиг санал |
 | `created` | timestamptz | Анх үүсгэсэн хугацаа (автоматаар) |
 | `updated` | timestamptz | Сүүлд шинэчилсэн хугацаа (хадгалах бүрд автоматаар) |
+
+### AIUsage (`explore_aiusage`)
+
+Хэрэглэгч өдөрт хэдэн удаа AI санал хүссэнийг тоолно (өдрийн 10 удаагийн хязгаарт). Эрэмбэ нь `-day`, `user`.
+
+| Талбар | Төрөл | Тайлбар |
+|---|---|---|
+| `id` | bigint, PK | Автоматаар өсөх дугаар |
+| `user` | FK → User | Тоолуурын эзэн, `related_name="ai_usage"` |
+| `day` | date | Тоолж буй өдөр. `user`+`day` хослол давтагдашгүй (`unique_ai_usage_per_day`) |
+| `count` | smallint | Тухайн өдөр API руу илгээсэн оролдлогын тоо (амжилтгүй нь ч орно). Анхны утга нь `0` |

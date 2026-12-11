@@ -6,14 +6,20 @@ from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
 from django.utils.timezone import localdate
 from .data import TAGS
+from .models import Entry
 
-class EntryForm(forms.Form):
-    mood = forms.IntegerField(min_value=1,max_value=5,error_messages={"required":"Мэдрэмжээ сонгоорой."})
+class EntryForm(forms.ModelForm):
+    # Entry загвараас талбаруудыг автоматаар үүсгэнэ; user-ийг view дотор онооно
     tags = forms.MultipleChoiceField(choices=[(t,t) for t in TAGS],required=False)
-    note = forms.CharField(max_length=800,required=False,widget=forms.Textarea(attrs={
-        "rows":4,"placeholder":"Юу санаанд чинь үлдэв? Нэг өгүүлбэр ч байж болно."
-    }))
-    day = forms.DateField(widget=forms.DateInput(format="%Y-%m-%d", attrs={"type":"date"}))
+
+    class Meta:
+        model = Entry
+        fields = ["mood", "tags", "note", "day"]
+        widgets = {
+            "note": forms.Textarea(attrs={"rows":4,"placeholder":"Юу санаанд чинь үлдэв? Нэг өгүүлбэр ч байж болно."}),
+            "day": forms.DateInput(format="%Y-%m-%d", attrs={"type":"date"}),
+        }
+        error_messages = {"mood": {"required": "Мэдрэмжээ сонгоорой."}}
 
     def clean_day(self):
         day = self.cleaned_data["day"]

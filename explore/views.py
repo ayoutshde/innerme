@@ -155,16 +155,15 @@ def logout_view(request):
 def mood(request,pk=None):
     entry = get_object_or_404(own_entries(request),pk=pk) if pk else None
     today=localdate()
-    initial = {"mood":entry.mood,"tags":entry.tags,"note":entry.note,"day":entry.day} if entry else {
+    # Засах үед instance-аас утгуудыг авна; шинэ тэмдэглэлд өнөөдрийн огноо ба нүүрээс сонгосон мэдрэмж
+    initial = None if entry else {
         "day":today, "mood":request.GET.get("mood") if request.GET.get("mood") in {"1","2","3","4","5"} else None}
-    form=EntryForm(request.POST if request.method=="POST" else None,initial=initial)
+    form=EntryForm(request.POST if request.method=="POST" else None,instance=entry,initial=initial)
     if request.method=="POST" and form.is_valid():
-        if entry:
-            for field,value in form.cleaned_data.items():
-                setattr(entry,field,value)
-            entry.save()
-        else:
-            Entry.objects.create(user=request.user,**form.cleaned_data)
+        saved=form.save(commit=False)
+        if not entry:
+            saved.user=request.user   # эзэмшигчийг формоос биш, нэвтэрсэн хэрэглэгчээс онооно
+        saved.save()
         messages.success(request,"Тэмдэглэл хадгалагдлаа.")
         return redirect("explore:journal")
     return page(request,"mood","journal" if entry else "mood",form=form,entry=entry,today=today,

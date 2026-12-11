@@ -20,10 +20,10 @@ InnerMe бол хэрэглэгч өөрийгөө танихад туслах �
 
 Бие даалт №2-ын зорилго нь өмнөх бие даалтаар бүтээсэн Django аппыг дараах байдлаар өргөжүүлэх:
 
-- Өгөгдлийн загварыг өргөжүүлэх (тестийн үр дүн, AI сэтгэгдэл).
+- Өгөгдлийн загварыг өргөжүүлэх (тестийн үр дүн, AI сэтгэгдэл, AI хэрэглээний тоолуур).
 - Админ самбар ба demo өгөгдөл нэмэх.
 - Vercel + PostgreSQL (Supabase) дээр байршуулахад бэлтгэх.
-- Хиймэл оюун (Claude API)-г бодит хэрэглээнд нэгтгэх.
+- Хиймэл оюун (Google Gemini API)-г бодит хэрэглээнд нэгтгэх.
 - Системийн шинжилгээ, баримт бичгийг (ERD, sitemap, тайлан) бүрдүүлэх.
 
 [ЭНД БИЧНЭ: багшийн өгсөн даалгаврын шаардлагыг өөрийн үгээр нэмж бичих]
@@ -49,9 +49,11 @@ InnerMe бол хэрэглэгч өөрийгөө танихад туслах �
 | 1 | `QuizResult`, `Reflection` загвар, migration `0003`. Нэвтэрсэн хэрэглэгчийн тестийн үр дүнг хадгалах | `ee04d18` |
 | 2 | Django admin, `demo.json` fixture, Vercel/Supabase-д зориулсан тохиргоо (`SECURE_PROXY_SSL_HEADER`, `CSRF_TRUSTED_ORIGINS`, `prepare_threshold`, `MEDIA_*`) | `e8504c0` |
 | 3 | Цэстэй 404 хуудас (`handler404`) | `05dc171` |
-| 4 | AI модуль: тэмдэглэлд Claude-ийн дүгнэлт ба санал | `de5247e` |
+| 4 | AI модуль: тэмдэглэлд AI-ийн дүгнэлт ба санал (эхэндээ Claude API) | `de5247e` |
 | 5 | ERD (DBML, Mermaid), sitemap | `2f131a7` |
-| 6 | Тайлан ба README | `a7ac30f` ба энэ хувилбар |
+| 6 | Тайлан ба README | `a7ac30f`, `16cace8` |
+| 7 | AI-г Gemini API (`gemini-3.5-flash-lite`) руу шилжүүлж, өдрийн хязгаар (`AIUsage`, migration `0004`) нэмсэн. Тестийн асуултуудыг шинэчилсэн | `fd4713c` |
+| 8 | Шаардлагатай тулгаж засварласан: `EntryForm`-ыг `ModelForm` болгосон, `Entry.__str__`, `Reflection`/`AIUsage`-ийн `Meta.ordering` (migration `0005`), `AIUsage`-ийн admin, `truncatewords` filter | энэ хувилбар |
 
 Автомат тестийн тоо 12-оос 27 болж өссөн.
 
@@ -104,14 +106,14 @@ Figma дизайнтай харьцуулсан хүснэгт. «Одоогий
 
 | № | Шаардлага | Хэрэгжүүлсэн газар |
 |---|---|---|
-| FR-1 | Хэрэглэгч имэйл эсвэл утасны дугаараар бүртгүүлж, нэвтэрч, гарах | `/signup/`, `/login/`, `/logout/` — `explore/forms.py`, `explore/views.py:120-149` |
+| FR-1 | Хэрэглэгч имэйл эсвэл утасны дугаараар бүртгүүлж, нэвтэрч, гарах | `/signup/`, `/login/`, `/logout/` — `explore/forms.py`, `explore/views.py:122-151` |
 | FR-2 | 20 асуулттай зан төлөвийн тест өгч, 4 үсэгт код ба тайлбар авах. Асуултын хооронд урагш, хойш шилжиж, тестийг дахин эхлүүлэх | `/test/`, `/test/result/` — `views.quiz`, `views.result` |
-| FR-3 | Нэвтэрсэн хэрэглэгчийн тестийн үр дүнг хадгалах | `QuizResult` загвар, `explore/views.py:48-54` |
+| FR-3 | Нэвтэрсэн хэрэглэгчийн тестийн үр дүнг хадгалах | `QuizResult` загвар, `explore/views.py:50-56` |
 | FR-4 | 16 зан төлөвийг жагсааж, код, нэр, тайлбараар хайх. Төрөл бүрийн дэлгэрэнгүй хуудас | `/types/`, `/types/<code>/` |
 | FR-5 | Төрсөн сар, өдрөөр зурхайн ордоо олох, орд бүрийн дэлгэрэнгүйг харах | `/zodiac/` |
 | FR-6 | Мэдрэмжийн тэмдэглэл үүсгэх, харах, засах, устгах (CRUD) | `/mood/`, `/journal/`, `/journal/<pk>/edit/`, `/journal/<pk>/delete/` |
 | FR-7 | Тэмдэглэлийг огнооны хязгаараар шүүх, долоо хоногийн тойм ба статистик харах | `views.journal` |
-| FR-8 | Тэмдэглэл дээр AI-аас богино дүгнэлт ба санал авч хадгалах | `/journal/<pk>/reflect/`, `explore/ai.py`, `Reflection` загвар |
+| FR-8 | Тэмдэглэл дээр AI-аас богино дүгнэлт ба санал авч хадгалах. Хэрэглэгч бүр өдөрт 10 удаа хүртэл | `/journal/<pk>/reflect/`, `explore/ai.py`, `Reflection`, `AIUsage` загвар |
 | FR-9 | Админ бүх өгөгдлийг харах, шүүх, хайх | `/admin/`, `explore/admin.py` |
 | FR-10 | Олдоогүй хуудсанд цэстэй, ойлгомжтой 404 хуудас харуулах | `handler404`, `explore/templates/explore/404.html` |
 
@@ -119,12 +121,13 @@ Figma дизайнтай харьцуулсан хүснэгт. «Одоогий
 
 | Ангилал | Шаардлага | Хэрхэн хангасан |
 |---|---|---|
-| Аюулгүй байдал | Хэрэглэгч зөвхөн өөрийн тэмдэглэлийг харж, өөрчилнө | Бүх хандалт `own_entries()` (`views.py:112-113`)-ээр шүүгдэнэ. Бусдынх 404 буцаана |
-| Аюулгүй байдал | POST хүсэлт CSRF токентой байна. Гадагш чиглүүлэх (open redirect) боломжгүй | `CsrfViewMiddleware`, `{% csrf_token %}`, `safe_next()` (`views.py:115-118`) |
-| Аюулгүй байдал | Нууц утгууд кодонд бичигдэхгүй | `DJANGO_SECRET_KEY`, `DATABASE_URL`, `ANTHROPIC_API_KEY`-ийг орчны хувьсагчаас уншина. `DEBUG=0` үед түлхүүргүй бол програм асахгүй (`settings.py:7-11`) |
+| Аюулгүй байдал | Хэрэглэгч зөвхөн өөрийн тэмдэглэлийг харж, өөрчилнө | Бүх хандалт `own_entries()` (`views.py:114-115`)-ээр шүүгдэнэ. Бусдынх 404 буцаана |
+| Аюулгүй байдал | POST хүсэлт CSRF токентой байна. Гадагш чиглүүлэх (open redirect) боломжгүй | `CsrfViewMiddleware`, `{% csrf_token %}`, `safe_next()` (`views.py:117-120`) |
+| Аюулгүй байдал | Нууц утгууд кодонд бичигдэхгүй | `DJANGO_SECRET_KEY`, `DATABASE_URL`, `GEMINI_API_KEY`-ийг орчны хувьсагчаас уншина. `DEBUG=0` үед түлхүүргүй бол програм асахгүй (`settings.py:7-11`) |
 | Аюулгүй байдал | Сул нууц үгийг хүлээж авахгүй | Django-гийн 4 password validator (`settings.py:58-62`) |
-| Найдвартай байдал | AI ажиллахгүй үед апп эвдрэхгүй | 15 секундийн timeout, алдааг барьж хэрэглэгчид мессеж харуулна (`views.py:224-228`) |
-| Гүйцэтгэл | Журналын хуудас тэмдэглэл бүрт нэмэлт query хийхгүй | `select_related("reflection")` (`views.py:174`) |
+| Найдвартай байдал | AI ажиллахгүй үед апп эвдрэхгүй | 15 секундийн timeout, алдааг барьж хэрэглэгчид мессеж харуулна (`views.py:230-237`) |
+| Гүйцэтгэл | Журналын хуудас тэмдэглэл бүрт нэмэлт query хийхгүй | `select_related("reflection")` (`views.py:175`) |
+| Зардал | AI-ийн үнэгүй quota-г нэг хэрэглэгч дуусгахгүй | Хэрэглэгч бүрт өдөрт 10 удаа (`AI_DAILY_LIMIT`, `AIUsage`, `views.py:226-230`) |
 | Гүйцэтгэл | Serverless орчинд DB холболт хуримтлагдахгүй | `conn_max_age=0`, pooler-т зориулсан тохиргоо (`settings.py:47-55`) |
 | Responsive | 360px-ээс том дэлгэц дээр зөв харагдана | `@media` 950/720/360px (`style.css:101-103`) |
 | Хүртээмж | Гараар болон дэлгэц уншигчаар ашиглах боломжтой | «Агуулга руу алгасах» холбоос, `aria-current`, `aria-expanded`, Esc товчоор цэс хаах (`ui.js:10-15`), `prefers-reduced-motion` |
@@ -145,11 +148,12 @@ Sitemap-ийн сумнууд POST хийсний дараах redirect-үүди
 
 ### 5.4 Өгөгдлийн загвар (ERD)
 
-ERD-г [`docs/erd.md`](erd.md) (Mermaid) ба [`docs/erd.dbml`](erd.dbml) (dbdiagram.io)-д зурсан. 4 хүснэгт ба 3 холбоос бий:
+ERD-г [`docs/erd.md`](erd.md) (Mermaid) ба [`docs/erd.dbml`](erd.dbml) (dbdiagram.io)-д зурсан. 5 хүснэгт (`User` + 4 загвар) ба 4 холбоос бий:
 
 - **User → Entry (1:N):** Нэг хэрэглэгч олон тэмдэглэлтэй. Хэрэглэгч устахад тэмдэглэлүүд нь хамт устна (CASCADE).
 - **User → QuizResult (1:N):** Нэг хэрэглэгч тестийг олон удаа өгч болох тул бүх үр дүн хадгалагдана.
 - **Entry → Reflection (1:0..1):** Тэмдэглэл бүр хамгийн ихдээ нэг AI сэтгэгдэлтэй. Дахин хүсэхэд шинэ мөр нэмэхгүй, одоо байгааг нь шинэчилнэ.
+- **User → AIUsage (1:N):** Хэрэглэгч бүр өдөр бүрт нэг тоолууртай (`user`+`day` давтагдашгүй).
 
 Тестийн асуулт, 16 төрөл, зурхайн мэдээлэл зэрэг өөрчлөгддөггүй агуулга DB-д биш, `explore/data.py`-д Python тогтмол утгаар хадгалагдсан. Харин хэрэглэгчийн үүсгэдэг өгөгдөл л DB-д орно.
 
@@ -169,16 +173,16 @@ innerme/
 │   ├── wsgi.py              # WSGI app; Vercel дээр асахдаа migrate хийнэ
 │   └── asgi.py
 ├── explore/                 # Гол app
-│   ├── models.py            # Entry, QuizResult, Reflection
+│   ├── models.py            # Entry, QuizResult, Reflection, AIUsage
 │   ├── views.py             # Бүх хуудасны view
-│   ├── forms.py             # EntryForm, SignupForm, LoginForm
+│   ├── forms.py             # EntryForm (ModelForm), SignupForm, LoginForm
 │   ├── urls.py              # 15 URL, namespace "explore"
-│   ├── admin.py             # 3 загварын admin бүртгэл
-│   ├── ai.py                # Claude API-тай ажиллах модуль
+│   ├── admin.py             # 4 загварын admin бүртгэл
+│   ├── ai.py                # Gemini API-тай ажиллах модуль
 │   ├── data.py              # Тест, 16 төрөл, зурхай, мэдрэмжийн тогтмол өгөгдөл
 │   ├── tests.py             # 27 тест
 │   ├── fixtures/demo.json   # Demo өгөгдөл (loaddata demo)
-│   ├── migrations/          # 0001_initial, 0002_entry_user, 0003_quizresult_reflection
+│   ├── migrations/          # 0001 … 0005 (5 migration)
 │   ├── templates/explore/   # base.html + 14 хуудас/хэсэг
 │   └── static/explore/      # style.css, ui.js, art/ (97 SVG зураг)
 ├── docs/                    # erd.dbml, erd.md, sitemap.md, report.md
@@ -197,7 +201,7 @@ innerme/
 | **WhiteNoise** | Static файл үйлчлэх | Тусдаа static сервергүйгээр CSS/JS/SVG-г Django өөрөө үйлчилнэ (`settings.py:26`, `WHITENOISE_USE_FINDERS = True`) |
 | **PostgreSQL (Supabase)** | Production өгөгдлийн сан | `DATABASE_URL` байвал `dj-database-url`-аар холбогдоно. Supabase-ийн transaction pooler-т зориулж `prepare_threshold = None` тохируулсан. Локалд SQLite ашиглана |
 | **Vercel** | Хостинг (serverless) | `vercel.json`-д `@vercel/python` нь `config/wsgi.py`-г ажиллуулна. Proxy-ийн ард HTTPS-ийг зөв танихын тулд `SECURE_PROXY_SSL_HEADER`, `CSRF_TRUSTED_ORIGINS = ["https://*.vercel.app"]` тохируулсан |
-| **Anthropic Claude API** | AI | `claude-haiku-5-5` загвар нь тэмдэглэлд богино дүгнэлт ба санал өгнө (`explore/ai.py`) |
+| **Google Gemini API** | AI | `gemini-3.5-flash-lite` загвар нь тэмдэглэлд богино дүгнэлт ба санал өгнө (`explore/ai.py`) |
 | HTML + CSS + бага хэмжээний JS | Интерфейс | Framework-гүй CSS (flexbox, grid, `clamp()`), JS нь зөвхөн гар утасны цэс ба тестийн автомат илгээлтэд |
 
 `config/settings.py:46-57` — DB сонголт:
@@ -235,7 +239,7 @@ if os.environ.get("VERCEL"):
 | whitenoise | `>=6.7` | 6.12.0 | Static файл |
 | dj-database-url | `>=2.2` | 3.1.2 | `DATABASE_URL`-ийг Django тохиргоо болгох |
 | psycopg[binary] | `>=3.2` | 3.3.9 | PostgreSQL драйвер |
-| anthropic | `>=2.20` | 2.20.0 | Claude API-ийн албан ёсны Python SDK |
+| google-genai | `>=3.9.0` | 3.9.0 | Gemini API-ийн албан ёсны Python SDK |
 
 ---
 
@@ -243,9 +247,9 @@ if os.environ.get("VERCEL"):
 
 ### 7.1 Models, migration, admin
 
-**Models.** `explore/models.py`-д 3 загвар бий. Хэрэглэгчид Django-гийн суурь `User` загварыг ашигласан.
+**Models.** `explore/models.py`-д 4 загвар бий: `Entry`, `QuizResult`, `Reflection`, `AIUsage`. Хэрэглэгчид Django-гийн суурь `User` загварыг ашигласан. Бүх загвар `__str__` ба `Meta.ordering`-той.
 
-`explore/models.py:5-14` — `Entry`:
+`explore/models.py:5-17` — `Entry`:
 
 ```python
 class Entry(models.Model):
@@ -258,13 +262,48 @@ class Entry(models.Model):
 
     class Meta:
         ordering = ["-day", "-pk"]
+
+    def __str__(self):
+        return f"{self.day:%Y-%m-%d} · {self.get_mood_display()} · {self.user}"
 ```
 
-- `mood`-ийн сонголтуудыг `data.MOODS`-аас үүсгэдэг. Тиймээс template-д `entry.get_mood_display` нь «Таатай» гэх мэт нэрийг шууд буцаана.
-- `tags` нь JSON жагсаалт тул нэмэлт хүснэгтгүйгээр олон шошго хадгална.
-- `user` нь `editable=False` тул форм хэзээ ч эзэмшигчийг өөрчлөхгүй.
+**Мөр мөрөөр:**
 
-`explore/models.py:30-38` — `Reflection` (1:1 холбоос):
+- `class Entry(models.Model)` — Django-гийн загвар. Migration хийхэд DB-д `explore_entry` хүснэгт үүснэ.
+- `user = models.ForeignKey(...)` — тэмдэглэл бүр нэг хэрэглэгчид харьяалагдана (1:N). `on_delete=models.CASCADE` нь хэрэглэгч устахад түүний тэмдэглэлүүдийг хамт устгана. `related_name="entries"` нь `user.entries.all()` гэж хандах боломж өгнө. `null=True` нь Бие даалт №1-ийн хэрэглэгчгүй хуучин мөрүүдэд зориулагдсан. `editable=False` тул форм ба admin-ий формд энэ талбар гарахгүй, эзэмшигчийг гаднаас өөрчлөх боломжгүй.
+- `mood = models.PositiveSmallIntegerField(choices=...)` — 1–5 хүртэлх мэдрэмж. Сонголтуудыг `data.MOODS`-аас үүсгэдэг тул template-д `entry.get_mood_display` нь «Таатай» гэх мэт нэрийг шууд буцаана.
+- `day = models.DateField()` — тэмдэглэлийн өдөр. Хэрэглэгч өөрөө сонгоно (өнгөрсөн өдрийг нөхөж бичиж болно).
+- `note = models.CharField(max_length=800, blank=True)` — 800 тэмдэгт хүртэлх чөлөөт бичвэр. `blank=True` тул хоосон үлдээж болно.
+- `tags = models.JSONField(default=list, blank=True)` — шошгуудын жагсаалт. JSON тул нэмэлт хүснэгтгүйгээр олон шошго хадгална. `default=list` нь функц тул мөр бүр өөрийн шинэ хоосон жагсаалт авна.
+- `created = models.DateTimeField(auto_now_add=True)` — мөр үүссэн хугацааг Django автоматаар бичнэ.
+- `ordering = ["-day", "-pk"]` — шинэ өдрийнх эхэнд гарна. Нэг өдөр олон тэмдэглэл байвал хамгийн сүүлд нэмсэн нь эхэнд.
+- `def __str__` — admin, shell, алдааны мэдээлэлд мөрийг «2026-12-11 · Таатай · demo» хэлбэрээр харуулна.
+
+`explore/models.py:20-30` — `QuizResult`:
+
+```python
+class QuizResult(models.Model):
+    # Нэвтэрсэн хэрэглэгчийн дуусгасан тест бүрийн үр дүн (зан төлөвийн 4 үсэгт код)
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="results")
+    code = models.CharField(max_length=4)
+    created = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created"]
+
+    def __str__(self):
+        return f"{self.user} · {self.code} · {self.created:%Y-%m-%d %H:%M}"
+```
+
+**Мөр мөрөөр:**
+
+- `user = models.ForeignKey(..., related_name="results")` — нэг хэрэглэгч тестийг олон удаа өгч болох тул 1:N. `user.results.all()` нь бүх үр дүнг буцаана.
+- `code = models.CharField(max_length=4)` — «INFP» гэх мэт 4 үсэгт код. Тайлбар нь `data.TYPES`-д байгаа тул DB-д зөвхөн кодыг хадгална.
+- `created` — тест дууссан хугацаа.
+- `ordering = ["-created"]` — хамгийн сүүлийн үр дүн эхэнд гарна.
+- `__str__` — «demo · INFP · 2026-12-11 10:30» хэлбэрээр харагдана.
+
+`explore/models.py:33-44` — `Reflection` (1:1 холбоос):
 
 ```python
 class Reflection(models.Model):
@@ -273,15 +312,58 @@ class Reflection(models.Model):
     text = models.TextField()
     created = models.DateTimeField(auto_now_add=True)
     updated = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-created"]
+
+    def __str__(self):
+        return f"Эргэцүүлэл #{self.entry_id}"
 ```
 
-**Migration.** Загварын өөрчлөлт бүрийг `makemigrations` ажиллуулж үүсгэсэн 3 файлаар хянадаг:
+**Мөр мөрөөр:**
+
+- `entry = models.OneToOneField(Entry, ...)` — тэмдэглэл бүр хамгийн ихдээ нэг AI сэтгэгдэлтэй. DB-д `entry_id` багана `UNIQUE` болно. `related_name="reflection"` тул template-д `entry.reflection.text` гэж шууд хандана. Тэмдэглэл устахад сэтгэгдэл нь хамт устна (`CASCADE`).
+- `text = models.TextField()` — AI-ийн хариу. Урт нь тодорхойгүй тул `CharField` биш `TextField`.
+- `created = ...(auto_now_add=True)` — анх үүссэн хугацаа, дараа нь өөрчлөгдөхгүй.
+- `updated = ...(auto_now=True)` — `save()` бүрд шинэчлэгдэнэ. Дахин AI санал хүсэхэд хэзээ шинэчилснийг харуулна.
+- `ordering = ["-created"]` — admin-д шинэ сэтгэгдэл эхэнд гарна.
+- `__str__` — харгалзах тэмдэглэлийн дугаараар «Эргэцүүлэл #9001» гэж харагдана.
+
+`explore/models.py:47-58` — `AIUsage` (өдрийн AI хязгаарын тоолуур):
+
+```python
+class AIUsage(models.Model):
+    # Хэрэглэгч өдөрт хэдэн удаа AI санал хүссэнийг тоолно (өдрийн хязгаарт)
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="ai_usage")
+    day = models.DateField()
+    count = models.PositiveSmallIntegerField(default=0)
+
+    class Meta:
+        ordering = ["-day", "user"]
+        constraints = [models.UniqueConstraint(fields=["user", "day"], name="unique_ai_usage_per_day")]
+
+    def __str__(self):
+        return f"{self.user} · {self.day} · {self.count}"
+```
+
+**Мөр мөрөөр:**
+
+- `user = models.ForeignKey(...)` — тоолуурын эзэн (1:N, өдөр бүрт нэг мөр).
+- `day = models.DateField()` — аль өдрийн тоолол болохыг заана. Маргааш нь шинэ мөр үүсэх тул тоо өөрөө 0-ээс эхэлнэ.
+- `count = ...(default=0)` — тухайн өдөр API руу илгээсэн оролдлогын тоо.
+- `ordering = ["-day", "user"]` — admin-д сүүлийн өдөр эхэнд, нэг өдрийнх нь хэрэглэгчээр эрэмбэлэгдэнэ.
+- `UniqueConstraint(fields=["user", "day"])` — нэг хэрэглэгчид нэг өдөр хоёр тоолуур үүсэхийг DB-ийн түвшинд хориглоно.
+- `__str__` — «demo · 2026-12-11 · 3» хэлбэрээр харагдана.
+
+**Migration.** Загварын өөрчлөлт бүрийг `makemigrations` ажиллуулж үүсгэсэн 5 файлаар хянадаг:
 
 | Файл | Агуулга |
 |---|---|
 | `0001_initial.py` | `Entry` хүснэгт |
 | `0002_entry_user.py` | `Entry.user` FK нэмсэн (бүртгэлтэй болсны дараа) |
 | `0003_quizresult_reflection.py` | `QuizResult`, `Reflection` хүснэгтүүд |
+| `0004_aiusage.py` | `AIUsage` хүснэгт ба `unique_ai_usage_per_day` хязгаарлалт |
+| `0005_meta_ordering.py` | `Reflection`, `AIUsage`-ийн `Meta.ordering` |
 
 `explore/migrations/0003_quizresult_reflection.py:10-13` — хамаарал:
 
@@ -291,6 +373,12 @@ class Reflection(models.Model):
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 ```
+
+**Мөр мөрөөр:**
+
+- `dependencies = [` — энэ migration-ийг ажиллуулахаас өмнө заавал хийгдсэн байх migration-уудын жагсаалт.
+- `('explore', '0002_entry_user'),` — `Entry.user` FK нэмэгдсэний дараа л шинэ хүснэгтүүд үүснэ. Ингэснээр migration-ууд дарааллаараа ажиллана.
+- `migrations.swappable_dependency(settings.AUTH_USER_MODEL),` — `QuizResult.user` нь `User` хүснэгт рүү заадаг тул тэр хүснэгт эхэлж үүссэн байх ёстой. `AUTH_USER_MODEL`-ийг ашигласан тул хэрэглэгчийн загварыг сольсон ч ажиллана.
 
 Demo өгөгдлийг `python manage.py loaddata demo` командаар ачаална (`explore/fixtures/demo.json`). Үүнд `demo` хэрэглэгч, 12 тэмдэглэл, 3 тестийн үр дүн, 3 AI сэтгэгдэл орсон. Хэрэглэгчийг natural key (`["demo"]`)-ээр холбож, бусад бичлэгт 9001-ээс эхэлсэн pk өгсөн. Ингэснээр бодит DB-ийн бичлэгүүд дарагдахгүй.
 
@@ -305,7 +393,15 @@ class EntryAdmin(admin.ModelAdmin):
     search_fields = ("note", "user__username")
 ```
 
-`QuizResult` (`code`-оор шүүнэ) ба `Reflection` (`text`, `entry__note`-оор хайна) мөн адил бүртгэгдсэн (`admin.py:13-26`). `user__username` гэх мэт холбоосоор хайх боломжтой.
+**Мөр мөрөөр:**
+
+- `@admin.register(Entry)` — `Entry` загварыг `/admin/` дээр доорх тохиргоотойгоор бүртгэнэ (`admin.site.register`-тэй ижил).
+- `class EntryAdmin(admin.ModelAdmin)` — admin-ий жагсаалт ба формын тохиргоо.
+- `list_display = (...)` — жагсаалтын хүснэгтэд харагдах баганууд: өдөр, хэрэглэгч, мэдрэмж, бичвэр, үүссэн хугацаа.
+- `list_filter = ("mood", "day")` — баруун талд мэдрэмж ба огноогоор шүүх самбар гарна.
+- `search_fields = ("note", "user__username")` — хайлтын талбар. `user__username` нь FK-ээр дамжиж хэрэглэгчийн нэрээр хайна.
+
+`QuizResult` (`code`-оор шүүнэ), `Reflection` (`text`, `entry__note`-оор хайна) ба `AIUsage` (өдрөөр шүүж, хэрэглэгчийн нэрээр хайна) мөн адил бүртгэгдсэн (`admin.py:13-35`). Ингэснээр 4 загвар бүгд admin-д харагдана.
 
 [SCREENSHOT: /admin/explore/entry/ — жагсаалт, баруун талын шүүлтүүр, хайлтын талбар]
 
@@ -322,7 +418,13 @@ urlpatterns = [
 handler404 = "explore.views.not_found"
 ```
 
-`explore/urls.py:4-16` — `app_name`-ээр namespace үүсгэж, path converter ашигласан:
+**Мөр мөрөөр:**
+
+- `path("admin/", admin.site.urls)` — Django-гийн admin самбарыг `/admin/` дээр холбоно.
+- `path("", include("explore.urls"))` — бусад бүх замыг `explore` app-ийн `urls.py` руу дамжуулна. Ингэснээр app-ийн URL-ууд нэг газар төвлөрнө.
+- `handler404 = "explore.views.not_found"` — `DEBUG=False` үед олдоогүй хуудсанд Django-гийн энгийн хуудасны оронд өөрийн цэстэй 404 хуудсыг харуулна.
+
+`explore/urls.py:4-18` — `app_name`-ээр namespace үүсгэж, path converter ашигласан:
 
 ```python
 app_name = "explore"
@@ -338,36 +440,92 @@ urlpatterns = [
     path("journal/<int:pk>/reflect/", views.reflect_view, name="reflect"),
 ```
 
+**Мөр мөрөөр:**
+
+- `app_name = "explore"` — namespace. Template-д `{% url 'explore:home' %}`, view-д `redirect("explore:journal")` гэж нэрээр нь хандана.
+- `path("", views.home, name="home")` — нүүр хуудас. Бүх path `name=`-тэй тул URL-ийг кодонд хатуу бичих шаардлагагүй.
+- `path("test/", ...)`, `path("test/result/", ...)` — тест ба үр дүн. Хариулт session-д хадгалагддаг тул URL-д параметр алга.
+- `path("types/<str:code>/", ...)` — динамик route: `<str:code>` нь INFP гэх мэт кодыг `type_detail(request, code)` руу дамжуулна. Байхгүй код бол view 404 буцаана.
+- `path("journal/<int:pk>/edit/", views.mood, ...)` — `<int:pk>` нь зөвхөн тоо хүлээж авна (`/journal/abc/edit/` бол шууд 404). Шинэ тэмдэглэлтэй нэг view-ийг хуваалцана.
+- `path("journal/<int:pk>/delete/", ...)` — устгах баталгаажуулалт (GET) ба устгал (POST).
+- `path("journal/<int:pk>/reflect/", ...)` — тэмдэглэл дээр AI санал авах (зөвхөн POST).
+
+Нийт 15 URL-аас 4 нь динамик параметртэй (`<str:code>` 1, `<int:pk>` 3).
+
 - `<int:pk>` нь зөвхөн тоо хүлээж авна, `<str:code>` нь INFP гэх мэт кодыг view руу дамжуулна.
 - Шинэ тэмдэглэл (`/mood/`) ба засах (`/journal/<pk>/edit/`) нь нэг `views.mood`-ийг хуваалцдаг. `pk` байгаа эсэхээр аль горим болохыг ялгана.
-- Template-д URL-ийг хатуу бичихгүй, `{% url 'explore:edit' entry.pk %}` гэж нэрээр нь үүсгэнэ.
+- Template-д URL-ийг хатуу бичихгүй, `{% url 'explore:edit' entry.pk %}` гэж нэрээр нь үүсгэнэ. Template бүрээс `href="/…"` хэлбэрийн хатуу холбоос хайхад нэг ч олдоогүй.
 
 ### 7.3 Views
 
-Бүх view функцэн хэлбэртэй. HTTP аргыг decorator-оор хязгаарласан: `@require_safe` (GET/HEAD), `@require_POST`, `@require_http_methods`. Хуудас бүрт цэс дамжуулах ажлыг `page()` helper гүйцэтгэнэ (`views.py:21-22`):
+Бүх view функцэн хэлбэртэй. HTTP аргыг decorator-оор хязгаарласан: `@require_safe` (GET/HEAD), `@require_POST`, `@require_http_methods`. Хуудас бүрт цэс дамжуулах ажлыг `page()` helper гүйцэтгэнэ (`views.py:23-24`):
 
 ```python
 def page(request, template, active, **context):
     return render(request, f"explore/{template}.html", {"active":active,"nav":NAV,**context})
 ```
 
-**CRUD.** Хэрэглэгч зөвхөн өөрийн тэмдэглэлд хандана (`views.py:112-113`):
+**Мөр мөрөөр:**
+
+- `def page(request, template, active, **context)` — template-ийн нэр, идэвхтэй цэсний нэр ба бусад хувьсагчдыг хүлээж авна.
+- `return render(...)` — `explore/<template>.html`-ийг дүрсэлнэ. `active` ба `nav`-ыг үргэлж нэмдэг тул view бүр цэсээ дахин бичих шаардлагагүй. `**context` нь view-ийн өгсөн бусад утгыг нэгтгэнэ.
+
+**CRUD.** Хэрэглэгч зөвхөн өөрийн тэмдэглэлд хандана (`views.py:114-115`):
 
 ```python
 def own_entries(request):
     return Entry.objects.filter(user=request.user)
 ```
 
+**Мөр мөрөөр:**
+
+- `def own_entries(request)` — CRUD-ийн бүх view энэ функцээр дамжина.
+- `return Entry.objects.filter(user=request.user)` — зөвхөн нэвтэрсэн хэрэглэгчийн тэмдэглэлүүдийг буцаана. `get_object_or_404`-тэй хамт ашиглахад бусдын тэмдэглэл «олдсонгүй» (404) болно.
+
 | Үйлдэл | View | Гол мөр |
 |---|---|---|
-| Create | `mood` (pk байхгүй) | `Entry.objects.create(user=request.user,**form.cleaned_data)` (`views.py:165`) |
-| Read | `journal` | `own_entries(request).select_related("reflection")` (`views.py:174`) |
-| Update | `mood` (pk-тай) | `setattr(entry,field,value)` … `entry.save()` (`views.py:160-163`) |
-| Delete | `delete` | GET дээр баталгаажуулах хуудас, POST дээр `entry.delete()` (`views.py:208-214`) |
+| Create | `mood` (pk байхгүй) | `form.save(commit=False)` → `saved.user=request.user` → `saved.save()` (`views.py:163-166`) |
+| Read | `journal` | `own_entries(request).select_related("reflection")` (`views.py:175`) |
+| Update | `mood` (pk-тай) | `EntryForm(..., instance=entry)` → `form.save()` (`views.py:160-166`) |
+| Delete | `delete` | GET дээр баталгаажуулах хуудас, POST дээр `entry.delete()` (`views.py:207-215`) |
 
-`get_object_or_404(own_entries(request),pk=pk)` (`views.py:154, 209, 220`) нь өөр хэрэглэгчийн тэмдэглэлд хандахад 404 буцаана. Тэр тэмдэглэл байгаа эсэх нь ч ил гарахгүй.
+`get_object_or_404(own_entries(request),pk=pk)` (`views.py:156, 210, 221`) нь өөр хэрэглэгчийн тэмдэглэлд хандахад 404 буцаана. Тэр тэмдэглэл байгаа эсэх нь ч ил гарахгүй.
 
-**Хайлт.** `views.py:72-75`. 16 төрлийг код, нэр, тайлбараар том жижиг үсэг ялгахгүйгээр хайна:
+Үүсгэх ба засах нь нэг `mood` view-д `ModelForm`-оор хийгдэнэ (`views.py:153-170`):
+
+```python
+@login_required
+@require_http_methods(["GET","HEAD","POST"])
+def mood(request,pk=None):
+    entry = get_object_or_404(own_entries(request),pk=pk) if pk else None
+    today=localdate()
+    # Засах үед instance-аас утгуудыг авна; шинэ тэмдэглэлд өнөөдрийн огноо ба нүүрээс сонгосон мэдрэмж
+    initial = None if entry else {
+        "day":today, "mood":request.GET.get("mood") if request.GET.get("mood") in {"1","2","3","4","5"} else None}
+    form=EntryForm(request.POST if request.method=="POST" else None,instance=entry,initial=initial)
+    if request.method=="POST" and form.is_valid():
+        saved=form.save(commit=False)
+        if not entry:
+            saved.user=request.user   # эзэмшигчийг формоос биш, нэвтэрсэн хэрэглэгчээс онооно
+        saved.save()
+        messages.success(request,"Тэмдэглэл хадгалагдлаа.")
+        return redirect("explore:journal")
+```
+
+**Мөр мөрөөр:**
+
+- `@login_required` — нэвтрээгүй бол `/login/?next=/mood/` руу чиглүүлнэ.
+- `@require_http_methods([...])` — GET, HEAD, POST-оос бусад аргад 405 буцаана.
+- `def mood(request,pk=None)` — `/mood/` дээр `pk` байхгүй (шинэ), `/journal/<pk>/edit/` дээр `pk`-тай (засах).
+- `entry = get_object_or_404(own_entries(request),pk=pk) if pk else None` — засах үед зөвхөн өөрийн тэмдэглэлийг олно, бусдынх бол 404.
+- `initial = None if entry else {...}` — шинэ тэмдэглэлд өнөөдрийн огноог, нүүр хуудаснаас `?mood=4` гэж ирсэн бол тэр мэдрэмжийг урьдчилан сонгоно. Засах үед `instance`-аас утгууд автоматаар ирнэ.
+- `form=EntryForm(..., instance=entry, initial=initial)` — POST үед илгээсэн өгөгдлөөр, GET үед хоосон форм үүсгэнэ. `instance` өгвөл `ModelForm` тэр мөрийг засна.
+- `saved=form.save(commit=False)` — формын утгуудаар `Entry` объект бэлтгэнэ, гэхдээ DB-д хараахан бичихгүй.
+- `if not entry: saved.user=request.user` — шинэ тэмдэглэлийн эзэмшигчийг нэвтэрсэн хэрэглэгчээр онооно. `user` нь формд байхгүй тул гаднаас өөрчлөх боломжгүй.
+- `saved.save()` — шинэ бол `INSERT`, засах бол `UPDATE` хийнэ.
+- `messages.success(...)` ба `redirect("explore:journal")` — амжилтын мессеж үлдээж, Post/Redirect/Get загвараар журнал руу буцаана.
+
+**Хайлт.** `views.py:73-77`. 16 төрлийг код, нэр, тайлбараар том жижиг үсэг ялгахгүйгээр хайна:
 
 ```python
 def types(request):
@@ -376,7 +534,13 @@ def types(request):
     return page(request,"types","types",profiles=profiles,q=q)
 ```
 
-**Шүүлт.** `views.py:178-186`. Журналыг огнооны хязгаараар шүүх ба буруу огноог барих:
+**Мөр мөрөөр:**
+
+- `q = request.GET.get("q","").strip()[:80]` — хайлтын үгийг URL-аас авч, хоосон зайг арилгаад 80 тэмдэгтээр хязгаарлана.
+- `profiles = [... if q.casefold() in " ".join(...).casefold()]` — код, нэр, товч тайлбарыг нэг мөр болгон нийлүүлж, том жижиг үсэг ялгахгүйгээр (`casefold`) хайна. `q` хоосон бол бүх 16 төрөл гарна.
+- `return page(...,profiles=profiles,q=q)` — үр дүн ба хайсан үгийг template руу буцаана. Template нь `{{ profiles|length }}`-ээр олдсон тоог харуулна.
+
+**Шүүлт.** `views.py:179-187`. Журналыг огнооны хязгаараар шүүх ба буруу огноог барих:
 
 ```python
     try:
@@ -390,15 +554,33 @@ def types(request):
         error="Эхлэх огноо дуусах огнооноос хойш байж болохгүй. Огноогоо шалгаарай."
 ```
 
-Үүний дараа `Counter`-оор хамгийн олон давтагдсан мэдрэмж, дундаж, долоо хоногийн 7 нүдтэй тоймыг тооцно (`views.py:187-203`).
+**Мөр мөрөөр:**
 
-**Form.** `explore/forms.py:10-22`. `EntryForm` нь талбарыг шалгаж, ирээдүйн огноог хориглоно:
+- `since=date.fromisoformat(start) if start else None` — `?start=2026-12-01`-ийг огноо болгоно. Буруу хэлбэртэй бол `ValueError` шидэгдэнэ.
+- `until=...` — дуусах огноог мөн адил.
+- `if since and until and since>until: raise ValueError` — эхлэх нь дуусахаас хойш байвал алдаа гэж үзнэ.
+- `if since: entries=entries.filter(day__gte=since)` — `day >= since` нөхцөл нэмнэ.
+- `if until: entries=entries.filter(day__lte=until)` — `day <= until` нөхцөл нэмнэ.
+- `except ValueError: error=...` — апп унахгүй, шүүлтгүй жагсаалт ба ойлгомжтой алдааны мессеж харуулна.
+
+Үүний дараа `Counter`-оор хамгийн олон давтагдсан мэдрэмж, дундаж, долоо хоногийн 7 нүдтэй тоймыг тооцно (`views.py:188-205`).
+
+**Form.** `explore/forms.py:11-28`. `EntryForm` нь `Entry` загвараас үүсгэсэн `ModelForm` бөгөөд талбарыг шалгаж, ирээдүйн огноог хориглоно:
 
 ```python
-class EntryForm(forms.Form):
-    mood = forms.IntegerField(min_value=1,max_value=5,error_messages={"required":"Мэдрэмжээ сонгоорой."})
+class EntryForm(forms.ModelForm):
+    # Entry загвараас талбаруудыг автоматаар үүсгэнэ; user-ийг view дотор онооно
     tags = forms.MultipleChoiceField(choices=[(t,t) for t in TAGS],required=False)
-    ...
+
+    class Meta:
+        model = Entry
+        fields = ["mood", "tags", "note", "day"]
+        widgets = {
+            "note": forms.Textarea(attrs={"rows":4,"placeholder":"Юу санаанд чинь үлдэв? Нэг өгүүлбэр ч байж болно."}),
+            "day": forms.DateInput(format="%Y-%m-%d", attrs={"type":"date"}),
+        }
+        error_messages = {"mood": {"required": "Мэдрэмжээ сонгоорой."}}
+
     def clean_day(self):
         day = self.cleaned_data["day"]
         if day > localdate():
@@ -406,7 +588,19 @@ class EntryForm(forms.Form):
         return day
 ```
 
-**Auth.** Django-гийн `User`, `authenticate`, `login`, `logout`-ыг ашигласан. Нэвтрэх нэр нь имэйл эсвэл утасны дугаар бөгөөд `normalize_identifier` үүнийг нэг хэлбэрт оруулна (`forms.py:39-45`):
+**Мөр мөрөөр:**
+
+- `class EntryForm(forms.ModelForm)` — талбар, төрөл, хязгаарыг (`max_length=800`, `mood`-ийн 1–5 сонголт) `Entry` загвараас автоматаар авна. Загвар өөрчлөгдөхөд форм дагаж өөрчлөгдөнө.
+- `tags = forms.MultipleChoiceField(...)` — загварт `JSONField` боловч формд зөвхөн `data.TAGS`-д байгаа шошгыг checkbox-оор сонгуулна. Жагсаалтаас гадуурх утгыг хүлээж авахгүй.
+- `model = Entry` — аль загварт зориулсан болохыг заана.
+- `fields = ["mood", "tags", "note", "day"]` — зөвхөн эдгээр 4 талбар формд орно. `user`, `created` орохгүй тул хэрэглэгч эзэмшигч эсвэл үүссэн хугацааг өөрчилж чадахгүй.
+- `widgets = {...}` — `note`-д 4 мөр бүхий `Textarea`, `day`-д браузерын огноо сонгогч (`type="date"`).
+- `error_messages = {...}` — мэдрэмж сонгоогүй бол монгол хэлээр алдаа харуулна.
+- `def clean_day(self)` — `day` талбарын нэмэлт шалгалт.
+- `if day > localdate(): raise forms.ValidationError(...)` — Улаанбаатарын цагаар өнөөдрөөс хойшхи огноог хориглоно.
+- `return day` — шалгалт давсан утгыг буцаана.
+
+**Auth.** Django-гийн `User`, `authenticate`, `login`, `logout`-ыг ашигласан. Нэвтрэх нэр нь имэйл эсвэл утасны дугаар бөгөөд `normalize_identifier` үүнийг нэг хэлбэрт оруулна (`forms.py:45-51`):
 
 ```python
     compact = re.sub(r"[\s\-().]", "", value)
@@ -418,7 +612,15 @@ class EntryForm(forms.Form):
         return compact, "phone"
 ```
 
-`SignupForm` нь нууц үг таарч байгааг шалгаад `validate_password`-оор хүчийг нь шалгана (`forms.py:60-71`). `LoginForm` нь `authenticate()`-ийг дуудна (`forms.py:95`). Нэвтрэх шаардлагатай view-үүд `@login_required` decorator-той. Нэвтэрсний дараа анх хүссэн хуудас руу буцаахдаа `safe_next()`-ээр зөвхөн өөрийн домэйны холбоосыг зөвшөөрнө (`views.py:115-118`):
+**Мөр мөрөөр:**
+
+- `compact = re.sub(r"[\s\-().]", "", value)` — хоосон зай, зураас, хаалт, цэгийг арилгана. «99 11-22-33» нь «99112233» болно.
+- `if re.fullmatch(r"\d{8}", compact): return "+976" + compact, "phone"` — 8 оронтой монгол дугаарт улсын кодыг нэмнэ.
+- `if re.fullmatch(r"976\d{8}", compact): return "+" + compact, "phone"` — «976…» гэж эхэлсэн бол урд нь «+» нэмнэ.
+- `if re.fullmatch(r"\+\d{9,15}", compact): return compact, "phone"` — олон улсын хэлбэрийн дугаарыг хэвээр нь авна.
+- Ингэснээр нэг дугаарыг ямар ч хэлбэрээр бичсэн ч нэг `username` болж, давхар бүртгэл үүсэхгүй.
+
+`SignupForm` нь нууц үг таарч байгааг шалгаад `validate_password`-оор хүчийг нь шалгана (`forms.py:66-77`). `LoginForm` нь `authenticate()`-ийг дуудна (`forms.py:101`). Нэвтрэх шаардлагатай view-үүд `@login_required` decorator-той. Нэвтэрсний дараа анх хүссэн хуудас руу буцаахдаа `safe_next()`-ээр зөвхөн өөрийн домэйны холбоосыг зөвшөөрнө (`views.py:117-120`):
 
 ```python
 def safe_next(request):
@@ -427,7 +629,13 @@ def safe_next(request):
     return target if ok else ""
 ```
 
-Тестийн хариултуудыг DB-д биш, session-д хадгалдаг. Нэвтэрсэн хэрэглэгчийн үр дүнг зөвхөн сүүлийн хариултын POST дээр хадгалдаг тул үр дүнгийн хуудсыг refresh хийхэд давхардахгүй (`views.py:48-54`):
+**Мөр мөрөөр:**
+
+- `target = request.POST.get("next") or request.GET.get("next") or ""` — формын нуугдмал талбар эсвэл URL-аас `next`-ийг авна.
+- `ok = url_has_allowed_host_and_scheme(...)` — холбоос нь харьцангуй (`/journal/`) эсвэл яг энэ сайтын домэйнтэй эсэхийг шалгана. HTTPS хүсэлт дээр HTTP холбоосыг зөвшөөрөхгүй.
+- `return target if ok else ""` — аюулгүй бол буцаана, үгүй бол хоосон мөр буцааж view нь `/journal/` руу чиглүүлнэ. `https://evil.example/` гэх мэт гадаад холбоос (open redirect) ажиллахгүй.
+
+Тестийн хариултуудыг DB-д биш, session-д хадгалдаг. Нэвтэрсэн хэрэглэгчийн үр дүнг зөвхөн сүүлийн хариултын POST дээр хадгалдаг тул үр дүнгийн хуудсыг refresh хийхэд давхардахгүй (`views.py:50-56`):
 
 ```python
             if step == len(QUESTIONS):
@@ -438,6 +646,15 @@ def safe_next(request):
                     QuizResult.objects.create(user=request.user, code=code)
                 return redirect("explore:result")
 ```
+
+**Мөр мөрөөр:**
+
+- `if step == len(QUESTIONS):` — сүүлийн (20 дахь) асуултад хариулсан үед л ажиллана.
+- `keys = [str(i) for i in range(1, len(QUESTIONS)+1)]` — session-д хадгалагдах хариултын түлхүүрүүд («1» … «20»).
+- `if request.user.is_authenticated and all(k in answers for k in keys):` — нэвтэрсэн бөгөөд бүх асуултад хариулсан бол л хадгална.
+- `code, _ = score([...])` — хариултуудаас 4 үсэгт кодыг тооцно.
+- `QuizResult.objects.create(user=request.user, code=code)` — DB-д нэг мөр нэмнэ.
+- `return redirect("explore:result")` — үр дүнгийн хуудас (GET) руу чиглүүлнэ. Тэр хуудас юу ч хадгалдаггүй тул refresh хийхэд давхардахгүй.
 
 [SCREENSHOT: /journal/ — огнооны шүүлтүүр, статистикийн 3 нүд, долоо хоногийн тойм, тэмдэглэлийн жагсаалт]
 [SCREENSHOT: /types/?q=infp — хайлтын үр дүн]
@@ -462,11 +679,28 @@ def safe_next(request):
 </main>
 ```
 
+**Мөр мөрөөр:**
+
+- `{% load static %}<!doctype html>` — `{% static %}` tag-ийг идэвхжүүлж, HTML5 баримт эхэлнэ.
+- `<html lang="mn">` — хуудасны хэл монгол гэдгийг дэлгэц уншигч ба хайлтын системд мэдэгдэнэ.
+- `<meta charset="utf-8"><meta name="viewport" ...>` — кирилл үсэг зөв харагдах ба гар утсан дээр дэлгэцийн өргөнөөр харуулах (responsive-ийн суурь).
+- `<title>{% block title %}Өөрийгөө таних{% endblock %} · InnerMe</title>` — хуудас бүр `title` block-ийг дарж бичнэ. Дарж бичээгүй бол «Өөрийгөө таних» гарна.
+- `<link rel="icon" ...>`, `<link rel="stylesheet" ...>` — favicon ба CSS-ийг `{% static %}`-аар холбоно. Production-д WhiteNoise үйлчилнэ.
+- `<script defer src="...ui.js">` — `defer` тул HTML бүрэн уншигдсаны дараа JS ажиллана.
+- `<main class="wrap flow" id="main">` — гол агуулга. `id="main"` нь «Агуулга руу алгасах» холбоосын зорилго.
+- `{% if messages %}...{% endif %}` — `messages.success/error`-оор үлдээсэн мэдэгдлүүдийг бүх хуудсанд нэг газар харуулна. `role="status"` нь дэлгэц уншигчид мэдэгдэнэ.
+- `{% block content %}{% endblock %}` — хуудас бүрийн өөрийн агуулга энд орно.
+
 `explore/templates/explore/404.html:1`:
 
 ```django
 {% extends 'explore/base.html' %}{% block title %}Хуудас олдсонгүй{% endblock %}
 ```
+
+**Мөр мөрөөр:**
+
+- `{% extends 'explore/base.html' %}` — `base.html`-ийн бүх бүтцийг (цэс, footer, CSS) өвлөнө. Template-ийн хамгийн эхний tag байх ёстой.
+- `{% block title %}Хуудас олдсонгүй{% endblock %}` — browser-ийн tab дээр «Хуудас олдсонгүй · InnerMe» гарна. Үлдсэн мөрөнд `content` block-ийг дарж бичнэ. 13 хуудас бүгд энэ загвараар бичигдсэн.
 
 **Цэс.** `base.html:13`-т `nav` жагсаалтаар давталт хийж, `add` filter-ээр URL-ийн нэрийг угсарна. Идэвхтэй хуудсыг `aria-current`-ээр тэмдэглэнэ (мөрийн эхний хэсэг):
 
@@ -474,17 +708,38 @@ def safe_next(request):
 <nav id="primary-nav" aria-label="Үндсэн цэс">{% for route,label in nav %}{% with target='explore:'|add:route %}<a href="{% url target %}" {% if active == route %}aria-current="page"{% endif %}>{{ label }}</a>{% endwith %}{% endfor %}
 ```
 
+**Мөр мөрөөр (хэсэг хэсгээр):**
+
+- `<nav id="primary-nav" aria-label="Үндсэн цэс">` — гар утасны «Цэс» товч `aria-controls`-оор энэ `id`-г заана.
+- `{% for route,label in nav %}` — view-ийн `NAV` tuple-ээр (`("home","Нүүр")`, …) давтана.
+- `{% with target='explore:'|add:route %}` — `add` filter-ээр «explore:home» гэх мэт URL-ийн нэрийг угсарна.
+- `<a href="{% url target %}">` — нэрээр нь URL үүсгэнэ, хатуу бичсэн зам байхгүй.
+- `{% if active == route %}aria-current="page"{% endif %}` — одоогийн хуудсыг тэмдэглэнэ. CSS үүгээр нь доогуур зураас тавина.
+
 **include.** Зан төлөвийн карт нь `type_card.html` гэсэн дахин ашиглагдах хэсэг бөгөөд 3 хуудсанд оруулагдсан (`home.html:24`, `types.html:5`, `detail.html:7`):
 
 ```django
 <div class="grid four">{% for profile in profiles %}{% include 'explore/type_card.html' %}{% empty %}
 ```
 
+**Мөр мөрөөр:**
+
+- `<div class="grid four">` — 4 баганатай CSS grid (§7.5).
+- `{% for profile in profiles %}` — хайлтын үр дүнгийн төрөл бүрээр давтана.
+- `{% include 'explore/type_card.html' %}` — картын HTML-ийг нэг файлаас оруулна. `profile` хувьсагчийг автоматаар хүлээж авна. Картыг өөрчлөхөд 3 хуудас зэрэг шинэчлэгдэнэ.
+- `{% empty %}` — үр дүн хоосон бол «Тохирох төрөл олдсонгүй» гэж харуулна.
+
 **static.** Хуудас бүрийн эхэнд `{% load static %}`-ийг дуудна. Зургийн замыг тогтмол бичиж (`{% static 'explore/art/2cd1a.svg' %}`) эсвэл хувьсагчаар өгч болно (`type_card.html:2`):
 
 ```django
 <div class="type-art {{ profile.tone }}"><div class="medallion"><img src="{% static profile.medallion %}" alt=""><img src="{% static profile.art %}" alt=""></div>
 ```
+
+**Мөр мөрөөр:**
+
+- `class="type-art {{ profile.tone }}"` — төрөл бүрийн өнгөний class-ийг (`lavender`, `mint` гэх мэт) `data.TYPES`-аас авна.
+- `{% static profile.medallion %}`, `{% static profile.art %}` — зургийн замыг хувьсагчаар дамжуулна. `{% static %}` нь `STATIC_URL`-ийг (`/static/`) урд нь залгана.
+- `alt=""` — чимэглэлийн зураг тул дэлгэц уншигч алгасна.
 
 **filter.** `journal.html:10-12`:
 
@@ -494,9 +749,32 @@ def safe_next(request):
 {% if entry.reflection %}<div class="card mint"><p class="eyebrow">AI санал</p><p>{{ entry.reflection.text|linebreaksbr }}</p></div>{% endif %}
 ```
 
+**Мөр мөрөөр:**
+
+- `{{ entry.get_mood_display }}` — `choices`-оос мэдрэмжийн нэрийг харуулна.
+- `{{ entry.day|date:'Y-m-d' }}` — `<time datetime>`-д машинд уншигдах ISO огноо.
+- `{{ entry.day|date:"Y.m.d" }}` — хэрэглэгчид «2026.12.11» хэлбэрээр.
+- `{{ entry.tags|join:" · " }}` — шошгын жагсаалтыг нэг мөр болгоно.
+- `{% if entry.reflection %}` — AI сэтгэгдэл байгаа үед л картыг харуулна. `select_related` тул нэмэлт query гарахгүй.
+- `{{ entry.reflection.text|linebreaksbr }}` — AI-ийн хариуны мөр шилжилтийг `<br>` болгоно. Текст өөрөө escape хийгдсэн хэвээр.
+
+`delete.html:2` — устгахын өмнө тэмдэглэлийн эхний хэсгийг харуулна:
+
+```django
+<p>{{ entry.day|date:"Y.m.d" }} · {{ entry.get_mood_display }}</p>{% if entry.note %}<p class="note">{{ entry.note|truncatewords:15 }}</p>{% endif %}
+```
+
+**Мөр мөрөөр:**
+
+- `{{ entry.day|date:"Y.m.d" }}` — аль өдрийн тэмдэглэл болохыг харуулна.
+- `{% if entry.note %}` — бичвэргүй тэмдэглэлд хоосон мөр гаргахгүй.
+- `{{ entry.note|truncatewords:15 }}` — урт бичвэрийн эхний 15 үгийг харуулж, үлдсэнийг «…»-ээр товчилно. Хэрэглэгч аль тэмдэглэлийг устгах гэж байгаагаа таньж мэднэ.
+
 | Filter | Хэрэглээ |
 |---|---|
-| `date` | Огноог `2026.12.11` хэлбэрээр харуулах |
+| `date` | Огноог `2026.12.11` хэлбэрээр харуулах (`journal.html`, `mood.html`, `delete.html`) |
+| `truncatewords` | Устгах хуудсанд тэмдэглэлийн эхний 15 үгийг харуулах (`delete.html:2`) |
+| `default` | Формын утга `None` үед хоосон мөр харуулах (`login.html:8`, `signup.html:7`) |
 | `join` | Шошгын жагсаалтыг « · »-ээр холбох |
 | `linebreaksbr` | AI-ийн хариуны мөр шилжилтийг хадгалах (HTML escape хэвээр) |
 | `add` | Цэсний URL нэрийг угсрах |
@@ -520,12 +798,25 @@ nav{gap:24px;flex-wrap:wrap;font-size:.9rem}
 .between{justify-content:space-between;flex-wrap:wrap}
 ```
 
+**Мөр мөрөөр:**
+
+- `.top-inner,.brand,nav,.actions,.between{display:flex;align-items:center;gap:12px}` — дээд мөр, лого, цэс, товчны эгнээг хэвтээ байрлуулж, босоо тэнхлэгээр голлуулна. `gap` нь элементийн хооронд 12px зай.
+- `nav{gap:24px;flex-wrap:wrap;font-size:.9rem}` — цэсний холбоосын зай томруулж, багтахгүй бол дараагийн мөр рүү шилжүүлнэ.
+- `.actions{flex-wrap:wrap;margin-block:14px}` — товчнууд нарийн дэлгэц дээр доошоо орно.
+- `.between{justify-content:space-between;flex-wrap:wrap}` — гарчиг ба огноог хоёр захад байрлуулна, багтахгүй бол дараалуулна.
+
 **Grid.** Картын торууд ба 2 баганатай layout-д ашигласан (`style.css:27, 41`):
 
 ```css
 .split{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);align-items:center;gap:clamp(18px,3vw,42px)}
 .grid{display:grid;gap:20px}.three{grid-template-columns:repeat(3,minmax(0,1fr))}.four{grid-template-columns:repeat(4,minmax(0,1fr))}.two{grid-template-columns:repeat(2,minmax(0,1fr))}
 ```
+
+**Мөр мөрөөр:**
+
+- `.split{...grid-template-columns:minmax(0,1.55fr) minmax(0,1fr)...}` — зүүн багана баруунаасаа 1.55 дахин өргөн. `minmax(0, …)` нь урт үгтэй үед багана хэтрэхээс сэргийлнэ. `gap:clamp(18px,3vw,42px)` нь дэлгэцийн өргөнөөс хамаарч 18–42px зай.
+- `.grid{display:grid;gap:20px}` — бүх картын торны суурь.
+- `.three`, `.four`, `.two` — 3, 4, 2 тэнцүү баганатай тор. `@media` дотор эдгээрийн баганы тоог багасгана.
 
 Зарим тор `@media`-гүйгээр өөрөө зохицдог (`style.css:130, 136`):
 
@@ -534,17 +825,32 @@ nav{gap:24px;flex-wrap:wrap;font-size:.9rem}
 .sign-strip{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:8px}
 ```
 
+**Мөр мөрөөр:**
+
+- `.facts{...repeat(auto-fit,minmax(150px,1fr))...}` — багана бүр дор хаяж 150px. Хэдэн багана багтахыг браузер өөрөө тооцож, багтахгүй бол дараагийн мөр рүү шилжүүлнэ.
+- `.sign-strip{...repeat(auto-fill,minmax(98px,1fr))...}` — 12 ордын товч 98px-ээс жижгэрэхгүй. `auto-fill` нь хоосон багана үлдээж болох тул сүүлийн мөрийн товчнууд хэт өргөсөхгүй.
+
 Журналын долоо хоногийн тойм нь 7 тэнцүү баганатай (`style.css:92`):
 
 ```css
 .week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;margin-block:14px}
 ```
 
+**Мөр мөрөөр:**
+
+- `repeat(7,minmax(0,1fr))` — 7 өдөр үргэлж нэг мөрөнд, тэнцүү өргөнтэй. `minmax(0,…)` тул 390px дэлгэцэнд ч хэтрэхгүй.
+- `gap:8px;margin-block:14px` — нүдний хоорондын зай ба дээд, доод зай. 720px-ээс бага үед `gap:4px` болно.
+
 **`clamp()`-ээр уян хэмжээ.** Гарчиг дэлгэцийн өргөнөөс хамааран жигд томорч, жижгэрнэ (`style.css:9`):
 
 ```css
 h1{font-size:clamp(2rem,4.4vw,3.8rem);letter-spacing:-.035em}
 ```
+
+**Мөр мөрөөр:**
+
+- `clamp(2rem,4.4vw,3.8rem)` — гарчгийн хэмжээ дэлгэцийн өргөний 4.4%. Гэхдээ 2rem-ээс жижиг, 3.8rem-ээс том болохгүй. Ингэснээр breakpoint-гүйгээр жигд томорно.
+- `letter-spacing:-.035em` — том гарчгийн үсгийн хоорондын зайг бага зэрэг багасгана.
 
 **@media.** 3 breakpoint ба хөдөлгөөн багасгах тохиргоо (`style.css:101-104`, урт мөрүүдээс зарим дүрмийг сонгон харуулав):
 
@@ -554,6 +860,13 @@ h1{font-size:clamp(2rem,4.4vw,3.8rem);letter-spacing:-.035em}
 @media(max-width:360px){.four{grid-template-columns:1fr}.button{padding-inline:12px}.field-row label{min-width:0;flex:1 1 115px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 ```
+
+**Мөр мөрөөр:**
+
+- `@media(max-width:950px)` — tablet: 4 баганатай тор 2 багана, мэдрэмжийн хуудас 1 багана болно.
+- `@media(max-width:720px)` — гар утас: `.js .menu{display:inline-flex}` нь «Цэс» товчийг гаргаж, `.js .top-inner>nav:not(.open){display:none}` нь хаалттай цэсийг нууна. `split`, `three`, `two` 1 багана, мэдрэмжийн 5 сонголт 3 баганад.
+- `@media(max-width:360px)` — маш жижиг дэлгэц: `four` ч 1 багана, товчны дотор зай багасна, огнооны талбарууд шахагдана.
+- `@media(prefers-reduced-motion:reduce)` — хөдөлгөөн багасгахыг хүссэн хэрэглэгчид зөөлөн гүйлгэлтийг унтраана.
 
 | Өргөн | Өөрчлөлт |
 |---|---|
@@ -575,6 +888,15 @@ function setMenu(open) {
 }
 menu.addEventListener("click", () => setMenu(menu.getAttribute("aria-expanded") !== "true"));
 ```
+
+**Мөр мөрөөр:**
+
+- `document.documentElement.classList.add("js");` — `<html>`-д `js` class нэмнэ. CSS нь зөвхөн `.js` үед цэсийг нуудаг тул JS ачаалагдаагүй бол цэс үргэлж харагдана.
+- `const menu = ...(".menu")`, `const navigation = ...("#primary-nav")` — «Цэс» товч ба цэсийг олно.
+- `function setMenu(open)` — цэсийг нээх, хаах нэг функц.
+- `menu.setAttribute("aria-expanded", String(open));` — дэлгэц уншигчид цэс нээлттэй эсэхийг мэдэгдэнэ.
+- `navigation.classList.toggle("open", open);` — `open` class нь CSS-ийн `nav:not(.open)` дүрмийг цуцалж цэсийг харуулна.
+- `menu.addEventListener("click", ...)` — товч дарах бүрд одоогийн төлөвийн эсрэгээр солино. (`ui.js:10-15` нь Esc товчоор цэсийг хааж, focus-ийг товч руу буцаана.)
 
 [SCREENSHOT: Нүүр хуудас — desktop (1280px) ба гар утас (375px) зэрэгцүүлсэн]
 [SCREENSHOT: Гар утсан дээр «Цэс» товч дарж нээсэн цэс]
@@ -612,7 +934,20 @@ sequenceDiagram
     V-->>U: redirect /journal/ (AI санал харагдана)
 ```
 
-`explore/views.py:218-241`:
+**Мөр мөрөөр:**
+
+- `U->>V: POST /journal/<pk>/reflect/` — хэрэглэгч журнал дээрх «AI санал» товчийг дарна (CSRF токентой форм).
+- `own_entries → өөрийнх биш бол 404` — тэмдэглэл нэвтэрсэн хэрэглэгчийнх эсэхийг шалгана.
+- `note ба tags хоосон бол алдааны мессеж` — илгээх агуулгагүй бол энд зогсоно.
+- `AIUsage: өнөөдөр 10 удаа хүссэн бол хязгаарын мессеж` — өдрийн хязгаарыг шалгаад тоог 1-ээр нэмнэ.
+- `V->>A: reflect(entry)` — `ai.py` руу тэмдэглэлийг дамжуулна.
+- `GEMINI_API_KEY байхгүй бол AIUnavailable` — түлхүүргүй үед API дуудахгүй.
+- `A->>G: interactions.create` — Gemini руу 15 секундийн timeout, 2 оролдлоготой хүсэлт илгээнэ.
+- `A-->>V: текст (эсвэл AIRateLimited / AIUnavailable)` — амжилттай бол текст, үгүй бол алдааны төрлийг буцаана.
+- `V->>DB: update_or_create(entry, text)` — сэтгэгдлийг хадгална эсвэл шинэчилнэ.
+- `V-->>U: redirect /journal/` — журнал руу буцаж, сэтгэгдэл тэмдэглэлийн доор харагдана.
+
+`explore/views.py:217-240`:
 
 ```python
 @login_required
@@ -641,7 +976,21 @@ def reflect_view(request,pk):
     return redirect("explore:journal")
 ```
 
-**Өдрийн хязгаар.** Хэрэглэгч бүр өдөрт хамгийн ихдээ 10 удаа AI санал хүснэ (`AI_DAILY_LIMIT = 10`). Тоолуурыг `AIUsage` загварт (хэрэглэгч, өдөр, тоо; `user`+`day` давтагдашгүй) хадгалдаг (`explore/models.py`, migration `0004_aiusage`). API руу илгээсэн оролдлого бүр, амжилтгүй нь ч тоологдоно. Ингэснээр нэг хэрэглэгч үнэгүй түвшний quota-г дангаараа дуусгахаас сэргийлнэ.
+**Мөр мөрөөр:**
+
+- `@login_required`, `@require_POST` — нэвтэрсэн хэрэглэгч зөвхөн CSRF токентой POST-оор дуудна. GET-ээр (жишээ нь холбоос дарж) AI дуудагдахгүй.
+- `entry=get_object_or_404(own_entries(request),pk=pk)` — зөвхөн өөрийн тэмдэглэл, бусдынх 404.
+- `if not entry.note and not entry.tags:` — AI-д илгээх агуулгагүй бол API дуудахгүй, мессеж харуулна.
+- `usage,_=AIUsage.objects.get_or_create(user=request.user,day=localdate())` — өнөөдрийн тоолуурыг авна, байхгүй бол 0-ээр үүсгэнэ.
+- `if usage.count>=AI_DAILY_LIMIT:` — өнөөдөр 10 удаа хүссэн бол хязгаарын мессеж харуулж API дуудахгүй.
+- `AIUsage.objects.filter(pk=usage.pk).update(count=F("count")+1)` — тоог DB дотор нэмнэ (`F()`). Хоёр хүсэлт зэрэг ирсэн ч тоо алдагдахгүй. API дуудахаас өмнө тоолдог тул амжилтгүй оролдлого ч тоологдоно.
+- `text=reflect(entry)` — `ai.py` руу илгээж хариуг авна.
+- `except AIRateLimited:` — Gemini-ийн quota (429) дууссан бол тусгай мессеж.
+- `except AIUnavailable:` — түлхүүргүй, сүлжээний алдаа, хоосон хариу гэх мэт бусад бүх тохиолдол. Апп унахгүй, юу ч хадгалагдахгүй.
+- `Reflection.objects.update_or_create(entry=entry,defaults={"text":text})` — сэтгэгдэл байхгүй бол үүсгэнэ, байвал текстийг нь шинэчилнэ (OneToOne тул давхардахгүй).
+- `return redirect("explore:journal")` — журнал руу буцаж, шинэ AI сэтгэгдэл тэмдэглэлийн доор харагдана.
+
+**Өдрийн хязгаар.** Хэрэглэгч бүр өдөрт хамгийн ихдээ 10 удаа AI санал хүснэ (`AI_DAILY_LIMIT = 10`). Тоолуурыг `AIUsage` загварт (хэрэглэгч, өдөр, тоо; `user`+`day` давтагдашгүй) хадгалдаг (`explore/models.py:47-58`, migration `0004_aiusage`). API руу илгээсэн оролдлого бүр, амжилтгүй нь ч тоологдоно. Ингэснээр нэг хэрэглэгч үнэгүй түвшний quota-г дангаараа дуусгахаас сэргийлнэ.
 
 **Prompt.** System instruction (`explore/ai.py:15-19`):
 
@@ -652,6 +1001,13 @@ SYSTEM_PROMPT = (
     "эмнэлгийн зөвлөгөө бүү өг. Монголоор хариул."
 )
 ```
+
+**Мөр мөрөөр:**
+
+- «Чи InnerMe аппын зөөлөн, дэмжлэгтэй туслах.» — загварт дүр ба өнгө аясыг онооно.
+- «Хэрэглэгчийн тэмдэглэлийг уншиж, мэдрэмжийг нь 2-3 өгүүлбэрээр тусгаад нэг жижиг санал өг.» — хариуны бүтэц ба уртыг заана (300 токенд багтана).
+- «Онош бүү тавь, эмнэлгийн зөвлөгөө бүү өг.» — сэтгэл зүйн онош эсвэл эмчилгээний зөвлөгөө өгөхөөс сэргийлнэ.
+- «Монголоор хариул.» — хэрэглэгч ямар хэлээр бичсэнээс үл хамааран монголоор хариулна.
 
 Хэрэглэгчийн мессежид зөвхөн тухайн тэмдэглэлийн 4 талбарыг оруулдаг. Хэрэглэгчийн нэр, имэйл, утасны дугаар API руу илгээгддэггүй (`ai.py:38-44`):
 
@@ -664,6 +1020,14 @@ SYSTEM_PROMPT = (
         f"Тэмдэглэл: {entry.note or '(бичвэргүй)'}"
     )
 ```
+
+**Мөр мөрөөр:**
+
+- `tags = ", ".join(entry.tags) if entry.tags else "байхгүй"` — шошгуудыг таслалаар нийлүүлнэ, байхгүй бол «байхгүй».
+- `f"Огноо: {entry.day:%Y-%m-%d}\n"` — тэмдэглэлийн өдөр.
+- `f"Мэдрэмж: {MOOD_NAMES.get(entry.mood, entry.mood)}\n"` — 1–5 тооны оронд «Таатай» гэх мэт нэрийг илгээнэ. Ингэснээр загвар утгыг нь ойлгоно.
+- `f"Шошго: {tags}\n"` — хэрэглэгчийн сонгосон шошгууд.
+- `f"Тэмдэглэл: {entry.note or '(бичвэргүй)'}"` — бичвэр. Хоосон бол тэмдэглэгээ тавина. Хэрэглэгчийн нэр, имэйл, утас илгээгдэхгүй.
 
 API дуудлага (`ai.py:47-59`):
 
@@ -683,6 +1047,17 @@ API дуудлага (`ai.py:47-59`):
         )
 ```
 
+**Мөр мөрөөр:**
+
+- `client = genai.Client(api_key=api_key, ...)` — орчны хувьсагчаас уншсан түлхүүрээр Gemini client үүсгэнэ.
+- `http_options=types.HttpOptions(retry_options=types.HttpRetryOptions(attempts=2))` — SDK-ийн анхны 4 оролдлогыг 2 болгож, хэрэглэгчийг удаан хүлээлгэхгүй.
+- `client.interactions.create(` — Gemini-д нэг удаагийн хүсэлт илгээнэ.
+- `model=MODEL` — `gemini-3.5-flash-lite`.
+- `system_instruction=SYSTEM_PROMPT` — дээрх дүр ба хязгаарлалт.
+- `input=user_message` — тэмдэглэлийн 4 талбар.
+- `generation_config={"max_output_tokens": 300, "thinking_level": "minimal"}` — хариуны уртыг хязгаарлаж, бодох үйлдэлд токен зарцуулахыг хамгийн бага болгоно.
+- `timeout=TIMEOUT_SECONDS` — 15 секундээс удвал алдаа гэж үзнэ.
+
 Түлхүүрийг зөвхөн `GEMINI_API_KEY` орчны хувьсагчаас уншина. SDK анхнаасаа 4 удаа дахин оролддог тул вэб хүсэлтийг удаан хүлээлгэхгүйн тулд оролдлогыг 2 болгож хязгаарласан. `gemini-3.5-flash-lite` загварын бодох үйлдлийг (thinking) бүрэн унтраах боломжгүй тул хамгийн бага түвшин болох `minimal`-ийг сонгосон.
 
 **Алдаа боловсруулалт.** Апп унахгүй, DB-д юу ч хадгалагдахгүй. Алдааны төрөл, HTTP статус код ба API-ийн мессежийг `explore.ai` logger-т `WARNING` түвшинд бичдэг (Vercel-ийн log дээр харагдана). API түлхүүр болон тэмдэглэлийн текстийг log-д бичдэггүй.
@@ -693,9 +1068,9 @@ API дуудлага (`ai.py:47-59`):
 | Quota эсвэл хурдны хязгаар (HTTP 429) | `ai.py:60-66` → `AIRateLimited` | «Түр хугацаанд хэт олон хүсэлт гарлаа, дараа дахин оролдоно уу» |
 | Сүлжээний алдаа, 15 секундээс хэтэрсэн, бусад 4xx/5xx | `ai.py:60-67` → `AIUnavailable` | «AI одоогоор хариулсангүй…» |
 | Хоосон эсвэл дуусаагүй хариу (`status != "completed"`) | `ai.py:70-74` → `AIUnavailable` | «AI одоогоор хариулсангүй…» |
-| Өнөөдөр 10 удаа хүссэн | `views.py:227-230` | API дуудахгүй, өдрийн хязгаарын мессеж |
-| Тэмдэглэл ба шошго хоосон | `views.py:223-225` | API дуудахгүй, тусгай мессеж |
-| Өөр хэрэглэгчийн тэмдэглэл | `views.py:222` | 404 |
+| Өнөөдөр 10 удаа хүссэн | `views.py:226-229` | API дуудахгүй, өдрийн хязгаарын мессеж |
+| Тэмдэглэл ба шошго хоосон | `views.py:222-224` | API дуудахгүй, тусгай мессеж |
+| Өөр хэрэглэгчийн тэмдэглэл | `views.py:221` | 404 |
 
 **Тест.** Бодит API дуудахгүйн тулд view-ийн тестүүд `explore.views.reflect`-ийг, `ai.reflect()`-ийн тестүүд `explore.ai.genai.Client`-ийг `unittest.mock.patch`-аар орлуулсан. Амжилттай тохиолдол, алдаа, 429, өдрийн хязгаар, өөр хэрэглэгчийн тэмдэглэл, нэвтрээгүй хэрэглэгч, prompt ба `max_output_tokens`, түлхүүргүй үед API дуудагдахгүй байх, log-д түлхүүр ба тэмдэглэл бичигдэхгүй байх, хоосон хариу гэсэн тохиолдлуудыг 10 тестээр шалгасан (`explore/tests.py:167-282`).
 
@@ -799,25 +1174,41 @@ OK
 [SCREENSHOT: 768px — Зан төлөвийн хуудас]
 [SCREENSHOT: 1280px — Миний тэмдэглэл]
 
+### 8.4 Олдсон алдаа ба засвар
+
+Хөгжүүлэлт, туршилтын явцад олдсон алдаа, дутагдал ба тэдгээрийн засвар. «Commit» баганад засвар орсон commit-ийг заасан.
+
+| № | Алдаа / дутагдал | Шалтгаан | Засвар | Commit |
+|---|---|---|---|---|
+| 1 | Тестийн үр дүнгийн хуудсыг refresh хийх бүрд `QuizResult` давхар үүсэх эрсдэлтэй байсан | Үр дүнг GET хүсэлттэй хуудсанд хадгалбал хуудас дахин ачаалагдах бүрд шинэ мөр нэмэгдэнэ | Хадгалалтыг зөвхөн сүүлийн хариултын POST-д шилжүүлж, дараа нь redirect хийсэн (`views.py:50-56`). `test_quiz_result_saved_once_for_logged_in_user` тест refresh-ийг шалгана | `ee04d18` |
+| 2 | `DEBUG=False` үед 404 хуудасны цэс хоосон гарсан | Django-гийн `handler404` нь `page()` helper-ээр дамжихгүй тул `nav` хувьсагч template-д ирээгүй | Өөрийн `not_found` view бичиж `NAV`-ыг дамжуулсан (`views.py:246-248`). `test_custom_404_shows_message_and_nav` тест цэсний холбоосыг шалгана | `05dc171` |
+| 3 | Supabase-ийн transaction pooler-оор холбогдоход prepared statement-ийн алдаа гарах эрсдэлтэй | Pooler нь холболтыг хүсэлт бүрд сольдог тул psycopg-ийн prepared statement ажиллахгүй | `OPTIONS["prepare_threshold"] = None`, `DISABLE_SERVER_SIDE_CURSORS = True`, `conn_max_age=0`. `ssl_require`-ийн `sslmode`-ыг дарж бичихгүйн тулд `setdefault`-аар нэмсэн (`settings.py:47-55`) | `e8504c0` |
+| 4 | AI-ийн хариу хоосон эсвэл дутуу ирж болох байсан | Загварын бодох үйлдэл (thinking) 300 токены хязгаарыг идэж, хариунд токен үлдэхгүй байх | `thinking_level: "minimal"` болгож, `status != "completed"` эсвэл хоосон хариуг `AIUnavailable` гэж барьсан (`ai.py:57, 70-74`) | `fd4713c` |
+| 5 | AI алдаа гарахад хэрэглэгч удаан хүлээх | SDK анхнаасаа 4 удаа дахин оролддог тул 15 секундийн timeout-тэй үед минут орчим хүлээлгэнэ | Оролдлогыг 2 болгож хязгаарласан (`ai.py:47-50`) | `fd4713c` |
+| 6 | Нэг хэрэглэгч AI-ийн үнэгүй quota-г дангаараа дуусгах боломжтой байсан | AI хүсэлтийн тоонд хязгаар байгаагүй | `AIUsage` загвар ба өдөрт 10 удаагийн хязгаар. Тоог `F("count")+1`-ээр DB дотор нэмдэг тул зэрэг ирсэн хүсэлтэд тоо алдагдахгүй (`views.py:226-230`) | `fd4713c` |
+| 7 | Тайлан, ERD-д AI-г Claude гэж бичсэн хэвээр байсан | Gemini руу шилжүүлэхэд баримт бичгийг шинэчлээгүй | Тайлангийн 2, 5, 6, 9-р бүлэг, `erd.md`, `erd.dbml`-ийг Gemini болгосон | энэ хувилбар |
+| 8 | `EntryForm` нь `forms.Form` байсан тул view дотор талбар бүрийг `setattr`-аар гараар хуулдаг байсан | Загвар өөрчлөгдөхөд форм, view хоёуланг нь засах шаардлагатай | `ModelForm` болгож, `form.save(commit=False)`-оор хадгалдаг болгосон (`forms.py:11-28`, `views.py:153-170`). 27 тест бүгд давсан | энэ хувилбар |
+| 9 | `Entry`-д `__str__` байхгүй тул admin-д «Entry object (9001)» гэж харагддаг байсан. `Reflection`, `AIUsage`-д `Meta.ordering` байгаагүй, `AIUsage` admin-д бүртгэлгүй байсан | Загвар нэмэхдээ орхигдсон | `__str__`, `ordering` нэмж migration `0005_meta_ordering` үүсгэсэн. `AIUsageAdmin` бүртгэсэн (`admin.py:29-35`) | энэ хувилбар |
+
 ---
 
 ## 9. Дүгнэлт
 
 Бие даалт №2-ын хүрээнд InnerMe аппыг дараах байдлаар өргөжүүлсэн:
 
-- **Өгөгдлийн загвар:** `QuizResult`, `Reflection` гэсэн 2 загвар нэмж, 4 хүснэгт ба 3 холбоостой болгосон.
+- **Өгөгдлийн загвар:** `QuizResult`, `Reflection`, `AIUsage` гэсэн 3 загвар нэмж, 5 хүснэгт ба 4 холбоостой болгосон. Бүх загвар `__str__`, `Meta.ordering`-той, admin-д бүртгэлтэй.
 - **Удирдлага ба demo өгөгдөл:** Django admin, `demo.json` fixture нэмсэн.
 - **Байршуулалт:** Vercel ба Supabase-д тохирох тохиргоог хийсэн.
-- **AI:** Claude API-г тэмдэглэл бүрт дүгнэлт ба санал өгөх хэлбэрээр нэгтгэсэн. Түлхүүргүй эсвэл алдаа гарсан үед апп эвдрэхгүй.
+- **AI:** Gemini API-г тэмдэглэл бүрт дүгнэлт ба санал өгөх хэлбэрээр нэгтгэсэн. Хэрэглэгч бүрт өдөрт 10 удаагийн хязгаартай. Түлхүүргүй эсвэл алдаа гарсан үед апп эвдрэхгүй.
 - **Баримт бичиг:** ERD, sitemap, тайланг бүрдүүлж, автомат тестийн тоог 12-оос 27 болгосон.
 
 **Хязгаарлалт ба цаашдын ажил.** Кодоос харагдах зүйлс:
 
 - **AI-ийн хүлээлт:** AI-ийн хүсэлт синхрон тул хэрэглэгч 30 секунд хүртэл хүлээж болзошгүй. Арын процесс эсвэл streaming ашиглаж сайжруулах боломжтой.
-- **AI-ийн хэрэглээний хязгаар:** AI хүсэлтийн тоог хязгаарлаагүй. Хэрэглэгч бүрт өдрийн лимит тавих шаардлагатай.
+- **AI-ийн нийт quota:** Хэрэглэгч бүрт өдөрт 10 удаагийн хязгаар бий ч олон хэрэглэгч нийлээд Gemini төслийн үнэгүй quota-г дуусгаж болно.
 - **Тестийн үр дүнгийн түүх:** `QuizResult` хадгалагддаг ч хэрэглэгчид өөрийн өмнөх үр дүнг харуулах хуудас хараахан алга.
 - **Demo хэрэглэгч:** Нууц үг нь ашиглах боломжгүй тул түүгээр шууд нэвтэрч болохгүй. Admin-аар л харна.
-- **Бодит AI туршилт:** Бодит Claude API-тай хийх төгсгөлийн (end-to-end) туршилтыг API түлхүүртэй орчинд гараар хийх шаардлагатай.
+- **Бодит AI туршилт:** Бодит Gemini API-тай хийх төгсгөлийн (end-to-end) туршилтыг API түлхүүртэй орчинд гараар хийх шаардлагатай.
 
 [ЭНД БИЧНЭ: Энэ даалгавраас юу сурсан, хамгийн хэцүү байсан зүйл, хувийн дүгнэлт]
 

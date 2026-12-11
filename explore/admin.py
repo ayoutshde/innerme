@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import Entry, QuizResult, Reflection
+from .models import AIUsage, Entry, QuizResult, Reflection
 
 
 @admin.register(Entry)
@@ -24,3 +24,11 @@ class ReflectionAdmin(admin.ModelAdmin):
     list_display = ("entry", "text", "created", "updated")
     list_filter = ("created", "updated")
     search_fields = ("text", "entry__note", "entry__user__username")
+
+
+@admin.register(AIUsage)
+class AIUsageAdmin(admin.ModelAdmin):
+    # Хэрэглэгч өдөрт хэдэн удаа AI санал хүссэнийг харах (өдрийн хязгаарыг хянах)
+    list_display = ("day", "user", "count")
+    list_filter = ("day",)
+    search_fields = ("user__username",)

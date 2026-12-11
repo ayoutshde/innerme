@@ -50,7 +50,20 @@ Table explore_quizresult as QuizResult {
 Table explore_reflection as Reflection {
   id bigint [pk, increment]
   entry_id bigint [not null, unique, ref: - Entry.id, note: 'OneToOne, on_delete CASCADE; related_name="reflection"']
-  text text [not null, note: 'Claude-ийн өгсөн дүгнэлт ба санал']
+  text text [not null, note: 'Gemini-ийн өгсөн дүгнэлт ба санал']
   created timestamptz [not null, note: 'auto_now_add']
   updated timestamptz [not null, note: 'auto_now']
+  Note: 'Эрэмбэ: -created'
+}
+
+Table explore_aiusage as AIUsage {
+  id bigint [pk, increment]
+  user_id integer [not null, ref: > User.id, note: 'on_delete CASCADE; related_name="ai_usage"']
+  day date [not null]
+  count smallint [not null, default: 0, note: 'Тухайн өдрийн AI хүсэлтийн тоо']
+
+  Indexes {
+    (user_id, day) [unique, name: 'unique_ai_usage_per_day']
+  }
+  Note: 'Өдрийн AI хязгаар (10). Эрэмбэ: -day, user'
 }

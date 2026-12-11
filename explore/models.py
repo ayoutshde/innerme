@@ -13,6 +13,9 @@ class Entry(models.Model):
     class Meta:
         ordering = ["-day", "-pk"]
 
+    def __str__(self):
+        return f"{self.day:%Y-%m-%d} · {self.get_mood_display()} · {self.user}"
+
 
 class QuizResult(models.Model):
     # Нэвтэрсэн хэрэглэгчийн дуусгасан тест бүрийн үр дүн (зан төлөвийн 4 үсэгт код)
@@ -34,6 +37,9 @@ class Reflection(models.Model):
     created = models.DateTimeField(auto_now_add=True)
     updated = models.DateTimeField(auto_now=True)
 
+    class Meta:
+        ordering = ["-created"]
+
     def __str__(self):
         return f"Эргэцүүлэл #{self.entry_id}"
 
@@ -45,6 +51,7 @@ class AIUsage(models.Model):
     count = models.PositiveSmallIntegerField(default=0)
 
     class Meta:
+        ordering = ["-day", "user"]
         constraints = [models.UniqueConstraint(fields=["user", "day"], name="unique_ai_usage_per_day")]
 
     def __str__(self):

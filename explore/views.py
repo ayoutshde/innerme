@@ -9,9 +9,11 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.timezone import localdate
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
 from collections import Counter
+import anthropic
+from .ai import reflect, AIUnavailable
 from .data import ELEMENTS, INFP_SECTIONS, QUALITIES, SIGN_DETAILS, build_sections, sign_harmony, MOODS, MOOD_ART, OPTIONS, QUESTIONS, SIGNS, TAGS, TYPES, score
 from .forms import EntryForm, LoginForm, SignupForm
-from .models import Entry, QuizResult
+from .models import Entry, QuizResult, Reflection
 
 NAV = (("home","Нүүр"),("quiz","Тест"),("types","Зан төлөв"),
        ("zodiac","Зурхай"),("mood","Мэдрэмж"),("journal","Миний тэмдэглэл"))
@@ -169,7 +171,7 @@ def mood(request,pk=None):
 @login_required
 @require_safe
 def journal(request):
-    all_entries=own_entries(request)
+    all_entries=own_entries(request).select_related("reflection")   # эргэцүүллийг нэг query-д авчирна
     start,end=request.GET.get("start",""),request.GET.get("end","")
     entries=all_entries
     error=""
@@ -210,6 +212,22 @@ def delete(request,pk):
         messages.success(request,"Тэмдэглэл устгагдлаа.")
         return redirect("explore:journal")
     return page(request,"delete","journal",entry=entry)
+
+@login_required
+@require_POST
+def reflect_view(request,pk):
+    # Зөвхөн өөрийн тэмдэглэлд AI санал авна; бусдынх 404
+    entry=get_object_or_404(own_entries(request),pk=pk)
+    if not entry.note and not entry.tags:
+        messages.error(request,"AI санал авахын тулд тэмдэглэлдээ бичвэр эсвэл шошго нэмээрэй.")
+        return redirect("explore:journal")
+    try:
+        text=reflect(entry)
+    except (AIUnavailable, anthropic.APIError):
+        messages.error(request,"AI одоогоор хариулсангүй, дараа дахин оролдоно уу.")
+        return redirect("explore:journal")
+    Reflection.objects.update_or_create(entry=entry,defaults={"text":text})
+    return redirect("explore:journal")
 
 @require_safe
 def about(request):

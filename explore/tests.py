@@ -1,8 +1,10 @@
 from datetime import timedelta
+from unittest import mock
 from django.contrib.auth import get_user_model
 from django.core.management import call_command
 from django.test import Client, TestCase
 from django.utils.timezone import localdate
+from .ai import AIUnavailable
 from .data import QUESTIONS, TAGS, TYPES
 from .models import Entry, QuizResult, Reflection
 
@@ -160,6 +162,44 @@ class InnerMeFlows(TestCase):
         self.assertContains(r,'id="primary-nav"',status_code=404)
         self.assertContains(r,'href="/zodiac/"',status_code=404)   # цэсний холбоос хоосон биш
         self.assertContains(r,"Миний тэмдэглэл",status_code=404)
+
+    # AI тестүүд: бодит Claude API дуудахгүй, explore.views.reflect-ийг mock хийнэ
+    def make_entry(self):
+        self.signup(self.client)
+        self.client.post("/mood/",{"mood":3,"day":localdate().isoformat(),"note":"Ядарсан өдөр","tags":["Ажил"]})
+        return Entry.objects.get()
+
+    @mock.patch("explore.views.reflect",return_value="Чи өнөөдөр их хичээжээ. Өнөө орой эрт унтаад үз.")
+    def test_reflect_success_saves_reflection(self,fake):
+        entry=self.make_entry()
+        self.assertRedirects(self.client.post(f"/journal/{entry.pk}/reflect/"),"/journal/")
+        fake.assert_called_once_with(entry)
+        self.assertEqual(Reflection.objects.get(entry=entry).text,fake.return_value)
+        self.assertContains(self.client.get("/journal/"),"эрт унтаад үз")
+
+    @mock.patch("explore.views.reflect",side_effect=AIUnavailable("түлхүүр алга"))
+    def test_reflect_failure_shows_error_and_saves_nothing(self,fake):
+        entry=self.make_entry()
+        r=self.client.post(f"/journal/{entry.pk}/reflect/",follow=True)
+        self.assertContains(r,"AI одоогоор хариулсангүй")
+        self.assertFalse(Reflection.objects.exists())
+
+    @mock.patch("explore.views.reflect",return_value="x")
+    def test_reflect_other_users_entry_is_404(self,fake):
+        entry=self.make_entry()
+        stranger=Client()
+        self.signup(stranger,"stranger@example.com")
+        self.assertEqual(stranger.post(f"/journal/{entry.pk}/reflect/").status_code,404)
+        fake.assert_not_called()
+        self.assertFalse(Reflection.objects.exists())
+
+    @mock.patch("explore.views.reflect",return_value="x")
+    def test_reflect_requires_login(self,fake):
+        entry=self.make_entry()
+        self.client.post("/logout/")
+        url=f"/journal/{entry.pk}/reflect/"
+        self.assertRedirects(self.client.post(url),f"/login/?next={url}",fetch_redirect_response=False)
+        fake.assert_not_called()
 
     def test_admin_login_page(self):
         self.assertEqual(self.client.get("/admin/login/").status_code,200)

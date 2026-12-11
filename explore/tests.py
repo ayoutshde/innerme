@@ -1,9 +1,10 @@
 from datetime import timedelta
 from django.contrib.auth import get_user_model
+from django.core.management import call_command
 from django.test import Client, TestCase
 from django.utils.timezone import localdate
-from .data import QUESTIONS, TYPES
-from .models import Entry, QuizResult
+from .data import QUESTIONS, TAGS, TYPES
+from .models import Entry, QuizResult, Reflection
 
 class InnerMeFlows(TestCase):
     def test_public_pages_and_type_search(self):
@@ -141,6 +142,19 @@ class InnerMeFlows(TestCase):
     def test_quiz_result_not_saved_for_anonymous(self):
         self.assertRedirects(self.finish_quiz(self.client),"/test/result/")
         self.assertFalse(QuizResult.objects.exists())
+
+    def test_demo_fixture_loads_with_valid_links(self):
+        call_command("loaddata","demo",verbosity=0)
+        demo=get_user_model().objects.get(username="demo")
+        self.assertFalse(demo.has_usable_password())
+        self.assertEqual(Entry.objects.filter(user=demo).count(),12)
+        self.assertEqual(Entry.objects.values("day").distinct().count(),12)   # өдөр бүр өөр
+        self.assertTrue(all(set(e.tags)<=set(TAGS) for e in Entry.objects.all()))
+        self.assertEqual(QuizResult.objects.filter(user=demo).count(),3)
+        self.assertEqual(Reflection.objects.filter(entry__user=demo).count(),3)
+
+    def test_admin_login_page(self):
+        self.assertEqual(self.client.get("/admin/login/").status_code,200)
 
     def test_result_has_detailed_sections_for_every_type(self):
         for code in TYPES:

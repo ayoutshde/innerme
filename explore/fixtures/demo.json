@@ -1,0 +1,24 @@
+[
+  {"model": "auth.user", "fields": {"username": "demo", "password": "!demo-unusable-password", "email": "", "is_active": true, "is_staff": false, "is_superuser": false, "date_joined": "2026-11-29T09:00:00Z"}},
+
+  {"model": "explore.entry", "pk": 9001, "fields": {"user": ["demo"], "mood": 4, "day": "2026-11-30", "note": "Долоо хоногийг тайван эхлүүллээ.", "tags": ["Хичээл"], "created": "2026-11-30T12:00:00Z"}},
+  {"model": "explore.entry", "pk": 9002, "fields": {"user": ["demo"], "mood": 3, "day": "2026-12-01", "note": "Лекц урт байсан ч сонирхолтой.", "tags": ["Хичээл", "Найзууд"], "created": "2026-12-01T12:00:00Z"}},
+  {"model": "explore.entry", "pk": 9003, "fields": {"user": ["demo"], "mood": 2, "day": "2026-12-02", "note": "Ажил их байж ядарлаа.", "tags": ["Ажил"], "created": "2026-12-02T12:00:00Z"}},
+  {"model": "explore.entry", "pk": 9004, "fields": {"user": ["demo"], "mood": 5, "day": "2026-12-03", "note": "Гэр бүлээрээ оройн хоол идлээ.", "tags": ["Гэр бүл"], "created": "2026-12-03T12:00:00Z"}},
+  {"model": "explore.entry", "pk": 9005, "fields": {"user": ["demo"], "mood": 4, "day": "2026-12-04", "note": "Өглөө гүйлтэнд гарлаа.", "tags": ["Дасгал"], "created": "2026-12-04T12:00:00Z"}},
+  {"model": "explore.entry", "pk": 9006, "fields": {"user": ["demo"], "mood": 1, "day": "2026-12-05", "note": "Шалгалтын өмнө их сандарсан.", "tags": ["Хичээл"], "created": "2026-12-05T12:00:00Z"}},
+  {"model": "explore.entry", "pk": 9007, "fields": {"user": ["demo"], "mood": 5, "day": "2026-12-06", "note": "Найзуудтайгаа уулын аялалд явлаа.", "tags": ["Найзууд", "Амралт"], "created": "2026-12-06T12:00:00Z"}},
+  {"model": "explore.entry", "pk": 9008, "fields": {"user": ["demo"], "mood": 3, "day": "2026-12-07", "note": "", "tags": [], "created": "2026-12-07T12:00:00Z"}},
+  {"model": "explore.entry", "pk": 9009, "fields": {"user": ["demo"], "mood": 2, "day": "2026-12-08", "note": "Нойр хүрэлцээгүй.", "tags": ["Ажил", "Хичээл"], "created": "2026-12-08T12:00:00Z"}},
+  {"model": "explore.entry", "pk": 9010, "fields": {"user": ["demo"], "mood": 4, "day": "2026-12-09", "note": "Бие даалтаа эхлүүллээ.", "tags": ["Хичээл"], "created": "2026-12-09T12:00:00Z"}},
+  {"model": "explore.entry", "pk": 9011, "fields": {"user": ["demo"], "mood": 3, "day": "2026-12-10", "note": "Ердийн өдөр.", "tags": ["Ажил"], "created": "2026-12-10T12:00:00Z"}},
+  {"model": "explore.entry", "pk": 9012, "fields": {"user": ["demo"], "mood": 5, "day": "2026-12-11", "note": "Амралтын өмнөх баяр хөөр.", "tags": ["Амралт", "Гэр бүл"], "created": "2026-12-11T12:00:00Z"}},
+
+  {"model": "explore.quizresult", "pk": 9001, "fields": {"user": ["demo"], "code": "INFP", "created": "2026-11-30T13:00:00Z"}},
+  {"model": "explore.quizresult", "pk": 9002, "fields": {"user": ["demo"], "code": "INFJ", "created": "2026-12-05T13:00:00Z"}},
+  {"model": "explore.quizresult", "pk": 9003, "fields": {"user": ["demo"], "code": "INFP", "created": "2026-12-10T13:00:00Z"}},
+
+  {"model": "explore.reflection", "pk": 9001, "fields": {"entry": 9003, "text": "Ажлаа жижиг хэсгүүдэд хувааж төлөвлөвөл ядаргаа багасах байх.", "created": "2026-12-02T20:00:00Z", "updated": "2026-12-02T20:00:00Z"}},
+  {"model": "explore.reflection", "pk": 9002, "fields": {"entry": 9006, "text": "Сандрах нь бэлдсэнээ чухалчилж буйн шинж. Амьсгалын дасгал тусалсан.", "created": "2026-12-05T21:00:00Z", "updated": "2026-12-06T08:00:00Z"}},
+  {"model": "explore.reflection", "pk": 9003, "fields": {"entry": 9007, "text": "Байгальд гарах нь намайг хамгийн их цэнэглэдэг.", "created": "2026-12-06T22:00:00Z", "updated": "2026-12-06T22:00:00Z"}}
+]
